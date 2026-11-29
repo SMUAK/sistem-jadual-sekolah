@@ -66,6 +66,34 @@
             body.afz-relief-printing .relief-print-approval { margin-top: 8px; }
             body.afz-relief-printing .relief-print-approval-name { margin-top: 36px; font-weight: 700; }
         }
+        #afz-relief-pdf-render {
+            position: fixed;
+            left: -10000px;
+            top: 0;
+            width: 186mm;
+            background: #fff;
+            z-index: 99999;
+        }
+        #afz-relief-pdf-render .relief-print-school-block,
+        #afz-relief-pdf-render .relief-print-footer { display: block !important; }
+        #afz-relief-pdf-render .relief-print-school-block { text-align: center; margin-bottom: 8px; color: #000; }
+        #afz-relief-pdf-render .relief-print-school-name { font-size: 11pt; font-weight: 700; }
+        #afz-relief-pdf-render .relief-print-school-address { font-size: 9pt; }
+        #afz-relief-pdf-render .relief-print-footer { margin-top: 8px; font-size: 9pt; color: #000; break-inside: avoid; }
+        #afz-relief-pdf-render .relief-print-brand { margin-bottom: 8px; }
+        #afz-relief-pdf-render .relief-print-approval { margin-top: 8px; }
+        #afz-relief-pdf-render .relief-print-approval-name { margin-top: 36px; font-weight: 700; }
+        #afz-relief-pdf-render .overflow-x-auto { overflow: visible !important; }
+        #afz-relief-pdf-render .border,
+        #afz-relief-pdf-render .border-b { border-color: #000 !important; }
+        #afz-relief-pdf-render table { border-collapse: collapse !important; border: 1px solid #000 !important; }
+        #afz-relief-pdf-render table th,
+        #afz-relief-pdf-render table td {
+            border: 1px solid #000 !important;
+            padding: 4px 3px !important;
+            font-size: 8pt !important;
+        }
+        #afz-relief-pdf-render tr.relief-print-hidden { display: none !important; }
         .tree-line { border-left: 1px dotted #cbd5e1; margin-left: 1rem; padding-left: 0.75rem; } #tab-waktu, #tab-tetapan_masa_subjek, #tab-jana { width: 100%; max-width: 1024px; margin-left: auto; margin-right: auto; } #tab-waktu th:nth-child(3), #tab-waktu th:nth-child(4) { width: 192px; } #tab-tetapan_masa_subjek th:nth-child(2), #subject-time-config-tbody td:nth-child(2) { width: 256px; } #tab-data:has(#subtab-content-kunci_slot.hidden) { width: 100%; max-width: 1024px; margin-left: auto; margin-right: auto; } @media (min-width: 768px) { #tab-guru_matapelajaran > div > .grid { grid-template-columns: 280px minmax(0, 1fr); } #tab-guru_matapelajaran > div > .grid > div { grid-column: auto; min-width: 0; } } @media (min-width: 1024px) { #tab-tetapan > div { max-width: none; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; } #tab-tetapan > div > div:first-child { grid-column: 1 / -1; } #tab-tetapan > div > div { margin-top: 0; min-width: 0; } } @media (min-width: 1024px) { #relief-harian-subview > .grid { grid-template-columns: 360px minmax(0, 1fr); } #relief-harian-subview > .grid > div { grid-column: auto; min-width: 0; } } header > div { gap: 12px; } header nav { flex: 1 1 auto; min-width: 0; } header nav button { white-space: nowrap; } .header-date-badge { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; padding: 9px 14px; border-radius: 999px; background: #26354b; border: 1px solid #475569; color: #f1f5f9; font-size: 12px; font-weight: 700; white-space: nowrap; } .header-date-icon { position: relative; display: inline-block; width: 14px; height: 14px; border: 2px solid #7dd3fc; border-radius: 3px; } .header-date-icon::before { content: ""; position: absolute; left: -2px; right: -2px; top: 3px; border-top: 2px solid #7dd3fc; } .header-date-icon::after { content: ""; position: absolute; left: 3px; top: -4px; width: 4px; height: 4px; border-left: 2px solid #7dd3fc; border-right: 2px solid #7dd3fc; } @media (min-width: 1280px) { header > div { flex-wrap: nowrap; justify-content: flex-start; } header > div > div:first-child { flex: 0 0 460px; } header nav { margin-top: 0; } header nav button { font-size: 12px; padding-left: 8px; padding-right: 8px; } } @media (min-width: 1280px) { header > div > div:first-child > div:last-child > p:last-child { white-space: nowrap; } } header > div > div:first-child > div:first-child { width: 72px; height: 72px; padding: 4px; flex-shrink: 0; } @media (min-width: 1024px) { #tab-utama > .grid { width: 90%; margin-left: auto; margin-right: auto; } } @media print { @page { size: A4 portrait; margin: 12mm; } #printable-master-area { width: 100%; max-width: none; box-sizing: border-box; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; } #printable-master-area::before { content: "aFz Jadual Waktu & Guru Ganti"; display: block; text-align: center; font-size: 12px; font-weight: 700; margin-bottom: 8px; } #printable-master-area > .overflow-x-auto { overflow: visible !important; width: 100%; max-width: 100%; } #printable-master-area table { width: 100% !important; max-width: 100%; table-layout: fixed; } #printable-master-area th, #printable-master-area td { width: auto !important; min-width: 0 !important; padding: 3px 2px !important; font-size: 8px; white-space: normal !important; overflow-wrap: anywhere; } #printable-master-area th:first-child { width: 7% !important; } #printable-master-area th div { font-size: 7px !important; } #printable-master-area td div, #printable-master-area td span { font-size: 8px !important; } #printable-master-area tr { break-inside: avoid; } } .afz-print-footer { display: none; } @media print { #printable-master-area::before { content: none; display: none; } #printable-master-area > .afz-print-footer { display: block; text-align: left; width: 100%; margin: 10px 0 0 !important; font-size: 10px; color: #000; break-inside: avoid; } .afz-print-brand { text-align: left; font-size: 10px; } .afz-print-approval { margin-top: 6px; text-align: left; } .afz-approval-name { margin-top: 44px; font-weight: 700; } } .afz-print-current-date { display: none; } @media print { #printable-master-area .afz-print-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; } #printable-master-area .afz-print-meta-row > p { flex: 1 1 auto; min-width: 0; margin: 0; text-align: left; } #printable-master-area .afz-print-current-date { display: block; flex: 0 0 auto; white-space: nowrap; text-align: right; font-size: 13px; font-weight: 700; color: #000; } }
         
         /* Custom Modern Toggle Switch */
@@ -1119,12 +1147,13 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             <!-- Sub-View 1: Tetapan Guru Ganti Harian -->
             <div id="relief-harian-subview" class="hidden space-y-6">
                 <div class="flex justify-end items-center bg-white p-4 rounded-xl border border-slate-200">
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center justify-end gap-2">
                         <button onclick="toggleReliefGenerationSettings()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold shadow-sm transition">⚙️ Tetapan Penjanaan</button>
                         <span class="text-xs font-bold text-[#0b1b3d] hidden sm:inline">Penetapan Relief Harian</span>
                         <button onclick="openReliefSubView('laporan')" class="px-4 py-2 bg-indigo-900 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow transition flex items-center space-x-1">
                             <span>📊</span><span>Laporan Penugasan Relief</span>
                         </button>
+                        <button id="send-relief-report-pdf-button" onclick="sendReliefReportPdf()" class="px-4 py-2 bg-green-700 hover:bg-green-800 text-white rounded-xl text-xs font-bold shadow transition">📄 Hantar Laporan PDF</button>
                     </div>
                 </div>
                 <div id="relief-generation-settings" onclick="if(event.target === this) closeReliefGenerationSettings()" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -1708,6 +1737,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         };
         let activeReliefSettingsTab = 'maximum';
         let reliefPrintOriginals = null;
+        let reliefPdfLibraryPromise = null;
         // FUNGSI SIMPAN MAKLUMAT SEKOLAH
         window.saveSchoolInfoSettings = async function() {
             const nameInput = document.getElementById('setting-school-name');
@@ -5300,6 +5330,122 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 });
             }
         }
+        function loadReliefPdfLibrary() {
+            if(typeof window.html2pdf === 'function') return Promise.resolve(window.html2pdf);
+            if(!reliefPdfLibraryPromise) {
+                reliefPdfLibraryPromise = new Promise((resolve, reject) => {
+                    let script = document.createElement('script');
+                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+                    script.onload = () => {
+                        if(typeof window.html2pdf === 'function') resolve(window.html2pdf);
+                        else {
+                            reliefPdfLibraryPromise = null;
+                            reject(new Error('Pustaka PDF tidak dapat dimulakan.'));
+                        }
+                    };
+                    script.onerror = () => {
+                        reliefPdfLibraryPromise = null;
+                        reject(new Error('Pustaka PDF gagal dimuat turun. Semak sambungan internet dan cuba lagi.'));
+                    };
+                    document.head.appendChild(script);
+                });
+            }
+            return reliefPdfLibraryPromise;
+        }
+        async function createReliefReportPdf() {
+            let source = document.getElementById('printable-area');
+            if(!source) throw new Error('Paparan laporan relief tidak ditemui.');
+            let html2pdf = await loadReliefPdfLibrary();
+            let renderRoot = document.createElement('div');
+            renderRoot.id = 'afz-relief-pdf-render';
+            let reportClone = source.cloneNode(true);
+            reportClone.querySelectorAll('.relief-print-hidden').forEach(row => row.classList.remove('relief-print-hidden'));
+            renderRoot.appendChild(reportClone);
+            document.body.appendChild(renderRoot);
+            try {
+                let pdfBlob = await html2pdf().set({
+                    margin: [12, 12, 12, 12],
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    pagebreak: { mode: ['css', 'legacy'] }
+                }).from(reportClone).outputPdf('blob');
+                if(!(pdfBlob instanceof Blob) || !pdfBlob.size) throw new Error('Fail PDF yang dijana kosong atau tidak sah.');
+                return pdfBlob;
+            } finally {
+                renderRoot.remove();
+            }
+        }
+        function downloadReliefReportPdf(pdfBlob, filename) {
+            let downloadUrl = URL.createObjectURL(pdfBlob);
+            let downloadLink = document.createElement('a');
+            downloadLink.href = downloadUrl;
+            downloadLink.download = filename;
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+            setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        }
+        window.sendReliefReportPdf = async function() {
+            let button = document.getElementById('send-relief-report-pdf-button');
+            let originalLabel = button ? button.textContent : '';
+            let datePicker = document.getElementById('relief-date-picker');
+            let dateStr = datePicker ? datePicker.value : '';
+            let shareText = `Laporan Penugasan Relief: ${formatReliefReportDate(dateStr)}`;
+            let whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+            let whatsappWindow = null;
+            let fileSharingAvailable = false;
+            let shareFailed = false;
+            try {
+                if(typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function') {
+                    fileSharingAvailable = navigator.canShare({
+                        files: [new File([''], 'laporan-relief.pdf', { type: 'application/pdf' })]
+                    });
+                }
+            } catch(error) {
+                fileSharingAvailable = false;
+            }
+            if(!fileSharingAvailable) whatsappWindow = window.open('about:blank', '_blank');
+            if(button) {
+                button.disabled = true;
+                button.textContent = 'Menjana PDF...';
+            }
+            try {
+                initReliefLaporanView();
+                let pdfBlob = await createReliefReportPdf();
+                let filename = `Laporan_Relief_${dateStr || 'tarikh'}.pdf`;
+                if(fileSharingAvailable) {
+                    try {
+                        let pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+                        await navigator.share({
+                            files: [pdfFile],
+                            title: 'Laporan Penugasan Relief',
+                            text: shareText
+                        });
+                        return;
+                    } catch(shareError) {
+                        if(shareError && shareError.name === 'AbortError') return;
+                        shareFailed = true;
+                    }
+                }
+                downloadReliefReportPdf(pdfBlob, filename);
+                if(whatsappWindow && !whatsappWindow.closed) {
+                    whatsappWindow.opener = null;
+                    whatsappWindow.location.href = whatsappUrl;
+                } else if(!fileSharingAvailable || shareFailed) {
+                    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+                }
+                showCustomAlert(`PDF berjaya dimuat turun. Buka WhatsApp dan lampirkan fail "${filename}" sebelum menghantar laporan.`);
+            } catch(error) {
+                if(whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+                showCustomAlert(`Tidak dapat menyediakan PDF laporan relief. ${error && error.message ? error.message : 'Sila cuba lagi.'}`);
+            } finally {
+                if(button) {
+                    button.disabled = false;
+                    button.textContent = originalLabel;
+                }
+            }
+        };
         window.printReliefReport = function() {
             updateReliefReportPrintDetails();
             document.querySelectorAll('#report-relief-tbody tr').forEach(row => row.classList.remove('relief-print-hidden'));
