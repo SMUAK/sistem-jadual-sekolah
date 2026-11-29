@@ -52,6 +52,19 @@
             body.afz-relief-printing #relief-laporan-subview table th,
             body.afz-relief-printing #relief-laporan-subview table td { border: 1px solid #000 !important; }
             body.afz-relief-printing tr.relief-print-hidden { display: none !important; }
+            body.afz-relief-printing .relief-print-school-block { display: block !important; }
+            body.afz-relief-printing .relief-print-footer { display: block !important; }
+            body.afz-relief-printing.afz-relief-individual-printing .relief-print-approval { display: none !important; }
+        }
+        .relief-print-school-block, .relief-print-footer { display: none; }
+        @media print {
+            body.afz-relief-printing .relief-print-school-block { text-align: center; margin-bottom: 8px; color: #000; }
+            body.afz-relief-printing .relief-print-school-name { font-size: 11pt; font-weight: 700; }
+            body.afz-relief-printing .relief-print-school-address { font-size: 9pt; }
+            body.afz-relief-printing .relief-print-footer { margin-top: 8px; font-size: 9pt; color: #000; break-inside: avoid; }
+            body.afz-relief-printing .relief-print-brand { margin-bottom: 8px; }
+            body.afz-relief-printing .relief-print-approval { margin-top: 8px; }
+            body.afz-relief-printing .relief-print-approval-name { margin-top: 36px; font-weight: 700; }
         }
         .tree-line { border-left: 1px dotted #cbd5e1; margin-left: 1rem; padding-left: 0.75rem; } #tab-waktu, #tab-tetapan_masa_subjek, #tab-jana { width: 100%; max-width: 1024px; margin-left: auto; margin-right: auto; } #tab-waktu th:nth-child(3), #tab-waktu th:nth-child(4) { width: 192px; } #tab-tetapan_masa_subjek th:nth-child(2), #subject-time-config-tbody td:nth-child(2) { width: 256px; } #tab-data:has(#subtab-content-kunci_slot.hidden) { width: 100%; max-width: 1024px; margin-left: auto; margin-right: auto; } @media (min-width: 768px) { #tab-guru_matapelajaran > div > .grid { grid-template-columns: 280px minmax(0, 1fr); } #tab-guru_matapelajaran > div > .grid > div { grid-column: auto; min-width: 0; } } @media (min-width: 1024px) { #tab-tetapan > div { max-width: none; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; } #tab-tetapan > div > div:first-child { grid-column: 1 / -1; } #tab-tetapan > div > div { margin-top: 0; min-width: 0; } } @media (min-width: 1024px) { #relief-harian-subview > .grid { grid-template-columns: 360px minmax(0, 1fr); } #relief-harian-subview > .grid > div { grid-column: auto; min-width: 0; } } header > div { gap: 12px; } header nav { flex: 1 1 auto; min-width: 0; } header nav button { white-space: nowrap; } .header-date-badge { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; padding: 9px 14px; border-radius: 999px; background: #26354b; border: 1px solid #475569; color: #f1f5f9; font-size: 12px; font-weight: 700; white-space: nowrap; } .header-date-icon { position: relative; display: inline-block; width: 14px; height: 14px; border: 2px solid #7dd3fc; border-radius: 3px; } .header-date-icon::before { content: ""; position: absolute; left: -2px; right: -2px; top: 3px; border-top: 2px solid #7dd3fc; } .header-date-icon::after { content: ""; position: absolute; left: 3px; top: -4px; width: 4px; height: 4px; border-left: 2px solid #7dd3fc; border-right: 2px solid #7dd3fc; } @media (min-width: 1280px) { header > div { flex-wrap: nowrap; justify-content: flex-start; } header > div > div:first-child { flex: 0 0 460px; } header nav { margin-top: 0; } header nav button { font-size: 12px; padding-left: 8px; padding-right: 8px; } } @media (min-width: 1280px) { header > div > div:first-child > div:last-child > p:last-child { white-space: nowrap; } } header > div > div:first-child > div:first-child { width: 72px; height: 72px; padding: 4px; flex-shrink: 0; } @media (min-width: 1024px) { #tab-utama > .grid { width: 90%; margin-left: auto; margin-right: auto; } } @media print { @page { size: A4 portrait; margin: 12mm; } #printable-master-area { width: 100%; max-width: none; box-sizing: border-box; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; } #printable-master-area::before { content: "aFz Jadual Waktu & Guru Ganti"; display: block; text-align: center; font-size: 12px; font-weight: 700; margin-bottom: 8px; } #printable-master-area > .overflow-x-auto { overflow: visible !important; width: 100%; max-width: 100%; } #printable-master-area table { width: 100% !important; max-width: 100%; table-layout: fixed; } #printable-master-area th, #printable-master-area td { width: auto !important; min-width: 0 !important; padding: 3px 2px !important; font-size: 8px; white-space: normal !important; overflow-wrap: anywhere; } #printable-master-area th:first-child { width: 7% !important; } #printable-master-area th div { font-size: 7px !important; } #printable-master-area td div, #printable-master-area td span { font-size: 8px !important; } #printable-master-area tr { break-inside: avoid; } } .afz-print-footer { display: none; } @media print { #printable-master-area::before { content: none; display: none; } #printable-master-area > .afz-print-footer { display: block; text-align: left; width: 100%; margin: 10px 0 0 !important; font-size: 10px; color: #000; break-inside: avoid; } .afz-print-brand { text-align: left; font-size: 10px; } .afz-print-approval { margin-top: 6px; text-align: left; } .afz-approval-name { margin-top: 44px; font-weight: 700; } } .afz-print-current-date { display: none; } @media print { #printable-master-area .afz-print-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; } #printable-master-area .afz-print-meta-row > p { flex: 1 1 auto; min-width: 0; margin: 0; text-align: left; } #printable-master-area .afz-print-current-date { display: block; flex: 0 0 auto; white-space: nowrap; text-align: right; font-size: 13px; font-weight: 700; color: #000; } }
         
@@ -1244,6 +1257,10 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 <div id="printable-area" class="space-y-6">
                     <div class="w-full space-y-6">
                         <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <div class="relief-print-school-block">
+                                <div id="relief-print-school-name" class="relief-print-school-name"></div>
+                                <div id="relief-print-school-address" class="relief-print-school-address"></div>
+                            </div>
                             <div class="flex justify-between items-center border-b pb-3">
                                 <div>
                                     <h3 class="text-base font-bold text-[#0b1b3d]">Ringkasan Laporan Relief</h3>
@@ -1282,6 +1299,14 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                                         <tr><td colspan="8" class="p-6 text-slate-400 italic">Tiada rekod laporan untuk tarikh ini.</td></tr>
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+                        <div class="relief-print-footer">
+                            <div class="relief-print-brand">aFz Jadual Waktu &amp; Guru Ganti</div>
+                            <div class="relief-print-approval">
+                                <div>Disahkan oleh,</div>
+                                <div id="relief-print-approval-name" class="relief-print-approval-name"></div>
+                                <div>Pengetua</div>
                             </div>
                         </div>
                         <div id="relief-individual-print-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -5212,11 +5237,40 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             renderReliefAssignmentsTable();
             showCustomAlert(`Berjaya menyimpan ${savedCount} penugasan guru ganti bagi tarikh ${dateStr}.${unfilledCount ? ` ${unfilledCount} tugasan tidak dapat diisi kerana tiada guru yang memenuhi syarat.` : ''}`);
         };
+        function formatReliefReportDate(dateStr) {
+            let match = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if(!match) return dateStr || '-';
+            let year = Number(match[1]);
+            let month = Number(match[2]);
+            let day = Number(match[3]);
+            let date = new Date(Date.UTC(year, month - 1, day));
+            if(date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return dateStr;
+            let weekdays = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+            return `${match[3]}-${match[2]}-${match[1]} (${weekdays[date.getUTCDay()]})`;
+        }
+        function updateReliefReportPrintDetails() {
+            let picker = document.getElementById('relief-date-picker');
+            let schoolNameInput = document.getElementById('setting-school-name');
+            let schoolAddressInput = document.getElementById('setting-school-address');
+            let principalNameInput = document.getElementById('setting-principal-name');
+            let schoolName = document.getElementById('relief-print-school-name');
+            let schoolAddress = document.getElementById('relief-print-school-address');
+            let principalName = document.getElementById('relief-print-approval-name');
+            let reportDateLabel = document.getElementById('report-date-label');
+            if(schoolName) schoolName.textContent = schoolNameInput ? schoolNameInput.value.trim() : '';
+            if(schoolAddress) schoolAddress.textContent = schoolAddressInput ? schoolAddressInput.value.trim() : '';
+            if(principalName) {
+                let configuredName = principalNameInput
+                    ? principalNameInput.value.trim()
+                    : localStorage.getItem('afz_print_principal_name') || '';
+                principalName.textContent = configuredName ? `(${configuredName.toLocaleUpperCase('ms-MY')})` : '';
+            }
+            if(reportDateLabel) reportDateLabel.innerText = `Tanggal: ${formatReliefReportDate(picker ? picker.value : '')}`;
+        }
         function initReliefLaporanView() {
             let picker = document.getElementById('relief-date-picker');
             let dateStr = picker ? picker.value : new Date().toISOString().split('T')[0];
-            let reportDateLabel = document.getElementById('report-date-label');
-            if(reportDateLabel) reportDateLabel.innerText = `Tanggal: ${dateStr}`;
+            updateReliefReportPrintDetails();
             let dateData = reliefAssignmentsData[dateStr] || {};
             let keys = Object.keys(dateData);
             document.getElementById('stat-slots-affected').innerText = keys.length;
@@ -5225,7 +5279,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             if(!tbody) return;
             tbody.innerHTML = '';
             if(keys.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-slate-400 italic">Tiada rekod laporan relief yang disimpan pada tarikh ${dateStr}.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-slate-400 italic">Tiada rekod laporan relief yang disimpan pada tarikh ${formatReliefReportDate(dateStr)}.</td></tr>`;
             } else {
                 keys.forEach(k => {
                     let item = dateData[k];
@@ -5247,6 +5301,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             }
         }
         window.printReliefReport = function() {
+            updateReliefReportPrintDetails();
             document.querySelectorAll('#report-relief-tbody tr').forEach(row => row.classList.remove('relief-print-hidden'));
             document.body.classList.remove('afz-relief-individual-printing');
             document.body.classList.add('afz-relief-printing');
@@ -5272,6 +5327,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             document.getElementById('relief-individual-print-modal').classList.add('hidden');
         };
         window.confirmIndividualReliefPrint = function() {
+            updateReliefReportPrintDetails();
             let teacherName = document.getElementById('relief-individual-print-teacher').value;
             closeIndividualReliefPrintModal();
             let rows = Array.from(document.querySelectorAll('#report-relief-tbody tr'));
