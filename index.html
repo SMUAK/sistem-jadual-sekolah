@@ -4856,9 +4856,9 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     let codeCell = document.createElement('td');
                     codeCell.className = 'border border-slate-200 p-2';
                     codeCell.textContent = teacher.code || '-';
-                    let freeSlotsCell = document.createElement('td');
-                    freeSlotsCell.className = 'border border-slate-200 p-2 text-center';
-                    freeSlotsCell.textContent = dayName && dayName !== '-' ? String(getFreeSlotCount(dayName, teacher.name)) : '-';
+                    let teachingSlotsCell = document.createElement('td');
+                    teachingSlotsCell.className = 'border border-slate-200 p-2 text-center';
+                    teachingSlotsCell.textContent = dayName && dayName !== '-' ? String(getTeachingSlotCount(dayName, teacher.name)) : '-';
                     let settingCell = document.createElement('td');
                     settingCell.className = 'border border-slate-200 p-2';
                     let select = document.createElement('select');
@@ -4876,7 +4876,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         reliefGenerationSettings.teacherMaximums[teacher.name] = Number(select.value);
                     });
                     settingCell.appendChild(select);
-                    row.append(nameCell, codeCell, freeSlotsCell, settingCell);
+                    row.append(nameCell, codeCell, teachingSlotsCell, settingCell);
                     tbody.appendChild(row);
                 });
                 table.appendChild(tbody);
@@ -5040,6 +5040,21 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 if(!isBusy) freeCount++;
             });
             return freeCount;
+        }
+        function getTeachingSlotCount(dayName, teacherName) {
+            let teachingCount = 0;
+            let learningSlots = timeSlotsData.filter(slot => slot.type === 'Waktu belajar');
+            learningSlots.forEach(slot => {
+                for(let className in generatedTimetableData) {
+                    let classSchedule = generatedTimetableData[className] || {};
+                    let daySchedule = classSchedule[dayName];
+                    if(daySchedule && daySchedule[slot.label] && daySchedule[slot.label].teacherName === teacherName) {
+                        teachingCount++;
+                        break;
+                    }
+                }
+            });
+            return teachingCount;
         }
         function getReliefTeacherMaximum(teacherName) {
             return Math.max(1, Number(reliefGenerationSettings.teacherMaximums[teacherName]) || 1);
