@@ -1099,19 +1099,24 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         </button>
                     </div>
                 </div>
-                <div id="relief-generation-settings" class="hidden bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                        <h3 class="text-sm font-bold text-[#0b1b3d]">Tetapan Penjanaan Tugasan Relief</h3>
-                        <button onclick="saveReliefGenerationSettings()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow">Simpan Tetapan</button>
+                <div id="relief-generation-settings" onclick="if(event.target === this) closeReliefGenerationSettings()" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div class="w-full max-w-5xl max-h-[90vh] overflow-y-auto bg-white p-5 sm:p-6 rounded-2xl shadow-2xl border border-slate-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                            <h3 class="text-base font-bold text-[#0b1b3d]">Tetapan Penjanaan Tugasan Relief</h3>
+                            <div class="flex items-center gap-2">
+                                <button onclick="saveReliefGenerationSettings()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow">Simpan Tetapan</button>
+                                <button onclick="closeReliefGenerationSettings()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-bold" aria-label="Tutup tetapan">×</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1 border-b pb-3" role="tablist" aria-label="Tetapan penjanaan relief">
+                            <button id="relief-settings-tab-maximum" onclick="switchReliefSettingsTab('maximum')" class="px-4 py-2 rounded-lg text-xs font-bold bg-[#0b1b3d] text-white">Had Maksimum</button>
+                            <span class="text-slate-300 px-1" aria-hidden="true">|</span>
+                            <button id="relief-settings-tab-classes" onclick="switchReliefSettingsTab('classes')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">Pengecualian Kelas</button>
+                            <span class="text-slate-300 px-1" aria-hidden="true">|</span>
+                            <button id="relief-settings-tab-periods" onclick="switchReliefSettingsTab('periods')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">Pengecualian Waktu</button>
+                        </div>
+                        <div id="relief-settings-content" class="text-xs"></div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1 border-b pb-3" role="tablist" aria-label="Tetapan penjanaan relief">
-                        <button id="relief-settings-tab-maximum" onclick="switchReliefSettingsTab('maximum')" class="px-4 py-2 rounded-lg text-xs font-bold bg-[#0b1b3d] text-white">Had Maksimum</button>
-                        <span class="text-slate-300 px-1" aria-hidden="true">|</span>
-                        <button id="relief-settings-tab-classes" onclick="switchReliefSettingsTab('classes')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">Pengecualian Kelas</button>
-                        <span class="text-slate-300 px-1" aria-hidden="true">|</span>
-                        <button id="relief-settings-tab-periods" onclick="switchReliefSettingsTab('periods')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">Pengecualian Waktu</button>
-                    </div>
-                    <div id="relief-settings-content" class="text-xs"></div>
                 </div>
                 <div id="relief-priority-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-50 p-4">
                         <div class="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl space-y-4">
@@ -4813,6 +4818,9 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             panel.classList.toggle('hidden');
             if(!panel.classList.contains('hidden')) renderReliefGenerationSettings();
         };
+        window.closeReliefGenerationSettings = function() {
+            document.getElementById('relief-generation-settings').classList.add('hidden');
+        };
         window.switchReliefSettingsTab = function(tab) {
             activeReliefSettingsTab = tab;
             renderReliefGenerationSettings();
@@ -4925,6 +4933,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
         window.saveReliefGenerationSettings = async function() {
             let savedToCloud = await saveDatabaseToCloud();
             renderReliefAssignmentsTable();
+            closeReliefGenerationSettings();
             showCustomAlert(savedToCloud
                 ? 'Tetapan penjanaan relief berjaya disimpan pada peranti dan awan.'
                 : 'Tetapan penjanaan relief disimpan pada peranti sahaja kerana pangkalan data awan tidak dapat dicapai.');
