@@ -1185,9 +1185,9 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                             <p class="text-sm text-slate-600">Pilih kaedah keutamaan untuk tugasan kosong. Tugasan sedia ada yang dipilih secara manual akan dikekalkan.</p>
                             <fieldset class="space-y-3 rounded-xl border border-slate-200 p-4 text-sm">
                                 <legend class="px-1 font-semibold text-slate-700">Pilihan</legend>
-                                <label class="flex items-center gap-3"><input type="radio" name="relief-priority" value="class"> Guru yang mengajar kelas (GK)</label>
-                                <label class="flex items-center gap-3"><input type="radio" name="relief-priority" value="subject"> Guru yang mengajar mata pelajaran (GM)</label>
-                                <label class="flex items-center gap-3"><input type="radio" name="relief-priority" value="available" checked> Guru paling lapang (GL)</label>
+                                <label class="flex items-center gap-3"><input type="radio" name="relief-priority" value="class"> Guru Mengajar Kelas Sama (GKS)</label>
+                                <label class="flex items-center gap-3"><input type="radio" name="relief-priority" value="subject"> Guru Mengajar Subjek Sama (GMS)</label>
+                                <label class="flex items-center gap-3"><input type="radio" name="relief-priority" value="available" checked> Guru Paling Banyak Waktu Kosong (GWK)</label>
                             </fieldset>
                             <div class="flex justify-end gap-2 pt-2">
                                 <button onclick="closeReliefPriorityModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700">Batal</button>
@@ -5138,29 +5138,30 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             );
         }
         function getReliefNoteCode(assignment) {
-            if(assignment.noteCode) return assignment.noteCode;
+            let legacyNoteCodes = { GK: 'GKS', GM: 'GMS', GL: 'GWK' };
+            if(assignment.noteCode) return legacyNoteCodes[assignment.noteCode] || assignment.noteCode;
             if(!assignment.substituteTeacher) return '-';
             return isTeacherTeachingClass(assignment.substituteTeacher, assignment.className)
-                ? 'GK'
-                : isTeacherTeachingSubject(assignment.substituteTeacher, assignment.subjectCode) ? 'GM' : 'GL';
+                ? 'GKS'
+                : isTeacherTeachingSubject(assignment.substituteTeacher, assignment.subjectCode) ? 'GMS' : 'GWK';
         }
         function chooseReliefTeacher(dayName, item, preference, assignedCounts) {
             let candidates = getFreeTeachersForSlot(dayName, item.slotLabel).filter(teacher =>
                 (assignedCounts[teacher.name] || 0) < getReliefTeacherMaximum(teacher.name)
             );
             if(!candidates.length) return null;
-            let noteCode = 'GL';
+            let noteCode = 'GWK';
             if(preference === 'class') {
                 let related = candidates.filter(teacher => isTeacherTeachingClass(teacher.name, item.className));
                 if(related.length) {
                     candidates = related;
-                    noteCode = 'GK';
+                    noteCode = 'GKS';
                 }
             } else if(preference === 'subject') {
                 let related = candidates.filter(teacher => isTeacherTeachingSubject(teacher.name, item.subjectCode));
                 if(related.length) {
                     candidates = related;
-                    noteCode = 'GM';
+                    noteCode = 'GMS';
                 }
             }
             let maxFreeSlots = Math.max(...candidates.map(teacher => getFreeSlotCount(dayName, teacher.name)));
@@ -5235,8 +5236,8 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     }
                 } else {
                     noteCode = isTeacherTeachingClass(subTeacher, className)
-                        ? 'GK'
-                        : isTeacherTeachingSubject(subTeacher, subjectCode) ? 'GM' : 'GL';
+                        ? 'GKS'
+                        : isTeacherTeachingSubject(subTeacher, subjectCode) ? 'GMS' : 'GWK';
                 }
                 if(subTeacher) {
                     if(!isManualAssignment && (assignedCounts[subTeacher] || 0) >= getReliefTeacherMaximum(subTeacher)) {
