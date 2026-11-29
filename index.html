@@ -31,6 +31,19 @@
             body.afz-relief-printing #relief-laporan-subview { display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 0; }
             body.afz-relief-printing #relief-laporan-subview > div:first-child { display: none !important; }
             body.afz-relief-printing #relief-laporan-subview #printable-area { display: block; width: 100%; }
+            body.afz-relief-printing,
+            body.afz-relief-printing > main.app-shell-main,
+            body.afz-relief-printing #tab-jadual_guru_ganti,
+            body.afz-relief-printing #relief-laporan-subview,
+            body.afz-relief-printing #printable-area,
+            body.afz-relief-printing #printable-area > div {
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            body.afz-relief-printing { margin: 0 !important; }
+            body.afz-relief-printing > main.app-shell-main { padding: 0 !important; }
             body.afz-relief-printing #relief-laporan-subview #printable-area .border,
             body.afz-relief-printing #relief-laporan-subview #printable-area .border-b { border-color: #000 !important; }
             body.afz-relief-printing #relief-laporan-subview table th,
