@@ -24,6 +24,19 @@
             body * { visibility: hidden; }
             #printable-master-area, #printable-master-area * { visibility: visible; }
             #printable-master-area { position: absolute; left: 0; top: 0; width: 100%; }
+            body.afz-relief-printing * { visibility: hidden !important; }
+            body.afz-relief-printing #relief-laporan-subview,
+            body.afz-relief-printing #relief-laporan-subview * { visibility: visible !important; }
+            body.afz-relief-printing #printable-master-area { display: none !important; }
+            body.afz-relief-printing #relief-laporan-subview { display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 0; }
+            body.afz-relief-printing #relief-laporan-subview > div:first-child { display: none !important; }
+            body.afz-relief-printing #relief-laporan-subview #printable-area { display: block; width: 100%; }
+            body.afz-relief-printing #relief-laporan-subview #printable-area > div:first-child { grid-column: 1 / -1; }
+            body.afz-relief-printing #relief-laporan-subview #relief-log-container { max-height: none; overflow: visible; }
+            body.afz-relief-printing #relief-laporan-subview table th,
+            body.afz-relief-printing #relief-laporan-subview table td { padding: 4px 3px; font-size: 8pt; }
+            body.afz-relief-printing tr.relief-print-hidden { display: none !important; }
+            body.afz-relief-individual-printing #relief-laporan-subview #printable-area > div:nth-child(2) { display: none !important; }
         }
         .tree-line { border-left: 1px dotted #cbd5e1; margin-left: 1rem; padding-left: 0.75rem; } #tab-waktu, #tab-tetapan_masa_subjek, #tab-jana { width: 100%; max-width: 1024px; margin-left: auto; margin-right: auto; } #tab-waktu th:nth-child(3), #tab-waktu th:nth-child(4) { width: 192px; } #tab-tetapan_masa_subjek th:nth-child(2), #subject-time-config-tbody td:nth-child(2) { width: 256px; } #tab-data:has(#subtab-content-kunci_slot.hidden) { width: 100%; max-width: 1024px; margin-left: auto; margin-right: auto; } @media (min-width: 768px) { #tab-guru_matapelajaran > div > .grid { grid-template-columns: 280px minmax(0, 1fr); } #tab-guru_matapelajaran > div > .grid > div { grid-column: auto; min-width: 0; } } @media (min-width: 1024px) { #tab-tetapan > div { max-width: none; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; } #tab-tetapan > div > div:first-child { grid-column: 1 / -1; } #tab-tetapan > div > div { margin-top: 0; min-width: 0; } } @media (min-width: 1024px) { #relief-harian-subview > .grid { grid-template-columns: 360px minmax(0, 1fr); } #relief-harian-subview > .grid > div { grid-column: auto; min-width: 0; } } header > div { gap: 12px; } header nav { flex: 1 1 auto; min-width: 0; } header nav button { white-space: nowrap; } .header-date-badge { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; padding: 9px 14px; border-radius: 999px; background: #26354b; border: 1px solid #475569; color: #f1f5f9; font-size: 12px; font-weight: 700; white-space: nowrap; } .header-date-icon { position: relative; display: inline-block; width: 14px; height: 14px; border: 2px solid #7dd3fc; border-radius: 3px; } .header-date-icon::before { content: ""; position: absolute; left: -2px; right: -2px; top: 3px; border-top: 2px solid #7dd3fc; } .header-date-icon::after { content: ""; position: absolute; left: 3px; top: -4px; width: 4px; height: 4px; border-left: 2px solid #7dd3fc; border-right: 2px solid #7dd3fc; } @media (min-width: 1280px) { header > div { flex-wrap: nowrap; justify-content: flex-start; } header > div > div:first-child { flex: 0 0 460px; } header nav { margin-top: 0; } header nav button { font-size: 12px; padding-left: 8px; padding-right: 8px; } } @media (min-width: 1280px) { header > div > div:first-child > div:last-child > p:last-child { white-space: nowrap; } } header > div > div:first-child > div:first-child { width: 72px; height: 72px; padding: 4px; flex-shrink: 0; } @media (min-width: 1024px) { #tab-utama > .grid { width: 90%; margin-left: auto; margin-right: auto; } } @media print { @page { size: A4 portrait; margin: 12mm; } #printable-master-area { width: 100%; max-width: none; box-sizing: border-box; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; } #printable-master-area::before { content: "aFz Jadual Waktu & Guru Ganti"; display: block; text-align: center; font-size: 12px; font-weight: 700; margin-bottom: 8px; } #printable-master-area > .overflow-x-auto { overflow: visible !important; width: 100%; max-width: 100%; } #printable-master-area table { width: 100% !important; max-width: 100%; table-layout: fixed; } #printable-master-area th, #printable-master-area td { width: auto !important; min-width: 0 !important; padding: 3px 2px !important; font-size: 8px; white-space: normal !important; overflow-wrap: anywhere; } #printable-master-area th:first-child { width: 7% !important; } #printable-master-area th div { font-size: 7px !important; } #printable-master-area td div, #printable-master-area td span { font-size: 8px !important; } #printable-master-area tr { break-inside: avoid; } } .afz-print-footer { display: none; } @media print { #printable-master-area::before { content: none; display: none; } #printable-master-area > .afz-print-footer { display: block; text-align: left; width: 100%; margin: 10px 0 0 !important; font-size: 10px; color: #000; break-inside: avoid; } .afz-print-brand { text-align: left; font-size: 10px; } .afz-print-approval { margin-top: 6px; text-align: left; } .afz-approval-name { margin-top: 44px; font-weight: 700; } } .afz-print-current-date { display: none; } @media print { #printable-master-area .afz-print-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; } #printable-master-area .afz-print-meta-row > p { flex: 1 1 auto; min-width: 0; margin: 0; text-align: left; } #printable-master-area .afz-print-current-date { display: block; flex: 0 0 auto; white-space: nowrap; text-align: right; font-size: 13px; font-weight: 700; color: #000; } }
         
@@ -1079,10 +1092,44 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             <div id="relief-harian-subview" class="hidden space-y-6">
                 <div class="flex justify-end items-center bg-white p-4 rounded-xl border border-slate-200">
                     <div class="flex items-center gap-2">
+                        <button onclick="toggleReliefGenerationSettings()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold shadow-sm transition">⚙️ Tetapan Penjanaan</button>
                         <span class="text-xs font-bold text-[#0b1b3d] hidden sm:inline">Penetapan Relief Harian</span>
                         <button onclick="openReliefSubView('laporan')" class="px-4 py-2 bg-indigo-900 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow transition flex items-center space-x-1">
                             <span>📊</span><span>Laporan Penugasan Relief</span>
                         </button>
+                    </div>
+                </div>
+                <div id="relief-generation-settings" class="hidden bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                        <h3 class="text-sm font-bold text-[#0b1b3d]">Tetapan Penjanaan Tugasan Relief</h3>
+                        <button onclick="saveReliefGenerationSettings()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow">Simpan Tetapan</button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1 border-b pb-3" role="tablist" aria-label="Tetapan penjanaan relief">
+                        <button id="relief-settings-tab-maximum" onclick="switchReliefSettingsTab('maximum')" class="px-4 py-2 rounded-lg text-xs font-bold bg-[#0b1b3d] text-white">Had Maksimum</button>
+                        <span class="text-slate-300 px-1" aria-hidden="true">|</span>
+                        <button id="relief-settings-tab-classes" onclick="switchReliefSettingsTab('classes')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">Pengecualian Kelas</button>
+                        <span class="text-slate-300 px-1" aria-hidden="true">|</span>
+                        <button id="relief-settings-tab-periods" onclick="switchReliefSettingsTab('periods')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">Pengecualian Waktu</button>
+                    </div>
+                    <div id="relief-settings-content" class="text-xs"></div>
+                </div>
+                <div id="relief-priority-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                        <div class="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+                            <div class="flex items-center justify-between border-b pb-3">
+                                <h3 class="text-base font-bold text-[#0b1b3d]">Pilihan Keutamaan Guru Ganti</h3>
+                                <button onclick="closeReliefPriorityModal()" class="text-slate-500 hover:text-slate-800 text-xl" aria-label="Tutup">×</button>
+                            </div>
+                            <p class="text-sm text-slate-600">Pilih kaedah keutamaan untuk tugasan kosong. Tugasan sedia ada yang dipilih secara manual akan dikekalkan.</p>
+                            <fieldset class="space-y-3 rounded-xl border border-slate-200 p-4 text-sm">
+                                <legend class="px-1 font-semibold text-slate-700">Pilihan</legend>
+                                <label class="flex items-center gap-3"><input type="radio" name="relief-priority" value="class"> Guru yang mengajar KELAS</label>
+                                <label class="flex items-center gap-3"><input type="radio" name="relief-priority" value="subject"> Guru yang mengajar MATA PELAJARAN</label>
+                                <label class="flex items-center gap-3"><input type="radio" name="relief-priority" value="available" checked> Guru paling LAPANG</label>
+                            </fieldset>
+                            <div class="flex justify-end gap-2 pt-2">
+                                <button onclick="closeReliefPriorityModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700">Batal</button>
+                                <button onclick="confirmReliefPriority()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow">OK</button>
+                        </div>
                     </div>
                 </div>
                 
@@ -1151,11 +1198,12 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                                         <th class="border border-slate-300 p-2">Subjek</th>
                                         <th class="border border-slate-300 p-2">Masa / Waktu</th>
                                         <th class="border border-slate-300 p-2 min-w-[160px]">Guru Ganti</th>
+                                        <th class="border border-slate-300 p-2 w-16">Nota</th>
                                         <th class="border border-slate-300 p-2 w-24">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody id="relief-assignments-tbody" class="font-medium">
-                                    <tr><td colspan="6" class="p-6 text-slate-400 italic">Sila tandakan sekurang-kurangnya seorang guru tidak hadir.</td></tr>
+                                    <tr><td colspan="7" class="p-6 text-slate-400 italic">Sila tandakan sekurang-kurangnya seorang guru tidak hadir.</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -1169,7 +1217,8 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         <span>⬅️ Kembali ke Penetapan Relief Harian</span>
                     </button>
                     <div class="flex space-x-2">
-                        <button onclick="window.print()" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-bold shadow">🖨️ Cetak Laporan</button>
+                        <button onclick="printReliefReport()" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-bold shadow">🖨️ Cetak Laporan</button>
+                        <button onclick="printIndividualReliefReport()" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold shadow">👤 Cetak Individu</button>
                     </div>
                 </div>
                 <div id="printable-area" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1202,15 +1251,28 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                                             <th class="border border-slate-300 p-2">Guru Asal</th>
                                             <th class="border border-slate-300 p-2">Kelas</th>
                                             <th class="border border-slate-300 p-2">Subjek</th>
-                                            <th class="border border-slate-300 p-2">Masa / Waktu</th>
+                                            <th class="border border-slate-300 p-2">Mula</th>
+                                            <th class="border border-slate-300 p-2">Tamat</th>
                                             <th class="border border-slate-300 p-2">Guru Ganti</th>
-                                            <th class="border border-slate-300 p-2">Disahkan Oleh</th>
+                                            <th class="border border-slate-300 p-2">Nota</th>
+                                            <th class="border border-slate-300 p-2">Tandatangan</th>
                                         </tr>
                                     </thead>
                                     <tbody id="report-relief-tbody">
-                                        <tr><td colspan="6" class="p-6 text-slate-400 italic">Tiada rekod laporan untuk tarikh ini.</td></tr>
+                                        <tr><td colspan="8" class="p-6 text-slate-400 italic">Tiada rekod laporan untuk tarikh ini.</td></tr>
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+                        <div id="relief-individual-print-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                            <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+                                <h3 class="text-base font-bold text-[#0b1b3d]">Cetak Laporan Individu</h3>
+                                <label for="relief-individual-print-teacher" class="block text-xs font-semibold text-slate-700">Pilih guru ganti:</label>
+                                <select id="relief-individual-print-teacher" class="w-full px-3 py-2 border rounded-xl bg-slate-50 text-sm font-semibold text-[#0b1b3d]"></select>
+                                <div class="flex justify-end gap-2 border-t pt-3">
+                                    <button onclick="closeIndividualReliefPrintModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+                                    <button onclick="confirmIndividualReliefPrint()" class="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow">Cetak</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1602,6 +1664,13 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         let reliefExemptTeachers = [];
         let reliefAssignmentsData = {};
         let reliefLogsData = [];
+        let reliefGenerationSettings = {
+            teacherMaximums: {},
+            excludedClasses: [],
+            excludedPeriods: []
+        };
+        let activeReliefSettingsTab = 'maximum';
+        let reliefPrintOriginals = null;
         // FUNGSI SIMPAN MAKLUMAT SEKOLAH
         window.saveSchoolInfoSettings = async function() {
             const nameInput = document.getElementById('setting-school-name');
@@ -1769,6 +1838,10 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 reliefLogsData = safeParse('school_relief_logs', reliefLogsData);
                 reliefExemptTeachers = safeParse('school_relief_exempt', reliefExemptTeachers);
                 reliefAbsentTeachersByDate = safeParse('school_relief_absent_by_date', reliefAbsentTeachersByDate);
+                reliefGenerationSettings = Object.assign(reliefGenerationSettings, safeParse('school_relief_generation_settings', {}));
+                if(!Array.isArray(reliefGenerationSettings.excludedClasses)) reliefGenerationSettings.excludedClasses = [];
+                if(!Array.isArray(reliefGenerationSettings.excludedPeriods)) reliefGenerationSettings.excludedPeriods = [];
+                if(!reliefGenerationSettings.teacherMaximums || typeof reliefGenerationSettings.teacherMaximums !== 'object') reliefGenerationSettings.teacherMaximums = {};
                 customSchoolLogo = localStorage.getItem('school_custom_logo') || customSchoolLogo;
                 schoolInfoSettings = safeParse('school_info_settings', schoolInfoSettings);
                 if(customSchoolLogo) {
@@ -1804,6 +1877,17 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     if(cloudData.reliefLogsData) reliefLogsData = cloudData.reliefLogsData;
                     if(cloudData.reliefExemptTeachers) reliefExemptTeachers = cloudData.reliefExemptTeachers;
                     if(cloudData.reliefAbsentTeachersByDate) reliefAbsentTeachersByDate = cloudData.reliefAbsentTeachersByDate;
+                    if(cloudData.reliefGenerationSettings) {
+                        reliefGenerationSettings = Object.assign(reliefGenerationSettings, cloudData.reliefGenerationSettings);
+                        if(!Array.isArray(reliefGenerationSettings.excludedClasses)) reliefGenerationSettings.excludedClasses = [];
+                        if(!Array.isArray(reliefGenerationSettings.excludedPeriods)) reliefGenerationSettings.excludedPeriods = [];
+                        if(!reliefGenerationSettings.teacherMaximums || typeof reliefGenerationSettings.teacherMaximums !== 'object') reliefGenerationSettings.teacherMaximums = {};
+                    } else {
+                        reliefGenerationSettings = Object.assign(reliefGenerationSettings, safeParse('school_relief_generation_settings', {}));
+                        if(!Array.isArray(reliefGenerationSettings.excludedClasses)) reliefGenerationSettings.excludedClasses = [];
+                        if(!Array.isArray(reliefGenerationSettings.excludedPeriods)) reliefGenerationSettings.excludedPeriods = [];
+                        if(!reliefGenerationSettings.teacherMaximums || typeof reliefGenerationSettings.teacherMaximums !== 'object') reliefGenerationSettings.teacherMaximums = {};
+                    }
                     if(cloudData.customSchoolLogo) {
                         customSchoolLogo = cloudData.customSchoolLogo;
                         const headerImg = document.getElementById('header-school-logo');
@@ -1998,6 +2082,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             localStorage.setItem('school_relief_logs', JSON.stringify(reliefLogsData));
             localStorage.setItem('school_relief_exempt', JSON.stringify(reliefExemptTeachers));
             localStorage.setItem('school_relief_absent_by_date', JSON.stringify(reliefAbsentTeachersByDate));
+            localStorage.setItem('school_relief_generation_settings', JSON.stringify(reliefGenerationSettings));
             localStorage.setItem('school_info_settings', JSON.stringify(schoolInfoSettings));
             if(customSchoolLogo) localStorage.setItem('school_custom_logo', customSchoolLogo);
             else localStorage.removeItem('school_custom_logo');
@@ -2018,6 +2103,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     reliefLogsData,
                     reliefExemptTeachers,
                     reliefAbsentTeachersByDate,
+                    reliefGenerationSettings,
                     customSchoolLogo,
                     schoolInfoSettings,
                     updatedAt: new Date().toISOString()
@@ -2147,6 +2233,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 reliefLogsData,
                 reliefExemptTeachers,
                 reliefAbsentTeachersByDate,
+                reliefGenerationSettings,
                 customSchoolLogo,
                 schoolInfoSettings,
                 exportDate: new Date().toISOString()
@@ -2178,6 +2265,12 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     if(imported.reliefLogsData) reliefLogsData = imported.reliefLogsData;
                     if(imported.reliefExemptTeachers) reliefExemptTeachers = imported.reliefExemptTeachers;
                     if(imported.reliefAbsentTeachersByDate) reliefAbsentTeachersByDate = imported.reliefAbsentTeachersByDate;
+                    if(imported.reliefGenerationSettings) {
+                        reliefGenerationSettings = Object.assign(reliefGenerationSettings, imported.reliefGenerationSettings);
+                        if(!Array.isArray(reliefGenerationSettings.excludedClasses)) reliefGenerationSettings.excludedClasses = [];
+                        if(!Array.isArray(reliefGenerationSettings.excludedPeriods)) reliefGenerationSettings.excludedPeriods = [];
+                        if(!reliefGenerationSettings.teacherMaximums || typeof reliefGenerationSettings.teacherMaximums !== 'object') reliefGenerationSettings.teacherMaximums = {};
+                    }
                     if(imported.customSchoolLogo) {
                         customSchoolLogo = imported.customSchoolLogo;
                         const headerImg = document.getElementById('header-school-logo');
@@ -4714,6 +4807,128 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 el.style.display = el.innerText.toLowerCase().includes(q) ? 'flex' : 'none';
             });
         };
+        window.toggleReliefGenerationSettings = function() {
+            let panel = document.getElementById('relief-generation-settings');
+            if(!panel) return;
+            panel.classList.toggle('hidden');
+            if(!panel.classList.contains('hidden')) renderReliefGenerationSettings();
+        };
+        window.switchReliefSettingsTab = function(tab) {
+            activeReliefSettingsTab = tab;
+            renderReliefGenerationSettings();
+        };
+        function renderReliefGenerationSettings() {
+            let content = document.getElementById('relief-settings-content');
+            if(!content) return;
+            ['maximum', 'classes', 'periods'].forEach(tab => {
+                let button = document.getElementById(`relief-settings-tab-${tab}`);
+                if(button) {
+                    button.className = tab === activeReliefSettingsTab
+                        ? 'px-4 py-2 rounded-lg text-xs font-bold bg-[#0b1b3d] text-white'
+                        : 'px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100';
+                }
+            });
+            content.innerHTML = '';
+            if(activeReliefSettingsTab === 'maximum') {
+                let description = document.createElement('p');
+                description.className = 'mb-3 text-slate-500';
+                description.textContent = 'Had bilangan tugasan relief bagi setiap guru untuk satu hari. Nilai lalai ialah 1.';
+                content.appendChild(description);
+                let table = document.createElement('table');
+                table.className = 'w-full max-w-2xl border-collapse border border-slate-200 text-left';
+                table.innerHTML = '<thead><tr class="bg-slate-100 text-slate-700"><th class="border border-slate-200 p-2">Nama Guru</th><th class="border border-slate-200 p-2">Kod Guru</th><th class="border border-slate-200 p-2">Bil. Waktu Hari Ini</th><th class="border border-slate-200 p-2 w-40">Had Maksimum</th></tr></thead>';
+                let tbody = document.createElement('tbody');
+                let dayElement = document.getElementById('relief-current-day');
+                let dayName = dayElement ? dayElement.innerText : '';
+                (databaseRecords.senarai_guru || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'ms')).forEach(teacher => {
+                    let row = document.createElement('tr');
+                    let nameCell = document.createElement('td');
+                    nameCell.className = 'border border-slate-200 p-2 font-semibold';
+                    nameCell.textContent = teacher.name;
+                    let codeCell = document.createElement('td');
+                    codeCell.className = 'border border-slate-200 p-2';
+                    codeCell.textContent = teacher.code || '-';
+                    let freeSlotsCell = document.createElement('td');
+                    freeSlotsCell.className = 'border border-slate-200 p-2 text-center';
+                    freeSlotsCell.textContent = dayName && dayName !== '-' ? String(getFreeSlotCount(dayName, teacher.name)) : '-';
+                    let settingCell = document.createElement('td');
+                    settingCell.className = 'border border-slate-200 p-2';
+                    let select = document.createElement('select');
+                    select.className = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5';
+                    select.dataset.teacher = teacher.name;
+                    let maximum = Number(reliefGenerationSettings.teacherMaximums[teacher.name]) || 1;
+                    for(let value = 1; value <= 30; value++) {
+                        let option = document.createElement('option');
+                        option.value = String(value);
+                        option.textContent = String(value);
+                        option.selected = value === maximum;
+                        select.appendChild(option);
+                    }
+                    select.addEventListener('change', function() {
+                        reliefGenerationSettings.teacherMaximums[teacher.name] = Number(select.value);
+                    });
+                    settingCell.appendChild(select);
+                    row.append(nameCell, codeCell, freeSlotsCell, settingCell);
+                    tbody.appendChild(row);
+                });
+                table.appendChild(tbody);
+                content.appendChild(table);
+                if(!tbody.children.length) {
+                    let empty = document.createElement('p');
+                    empty.className = 'text-slate-400 italic';
+                    empty.textContent = 'Tiada guru didaftarkan.';
+                    content.appendChild(empty);
+                }
+                return;
+            }
+            let isClassTab = activeReliefSettingsTab === 'classes';
+            let description = document.createElement('p');
+            description.className = 'mb-3 text-slate-500';
+            description.textContent = isClassTab
+                ? 'Kelas yang ditandakan tidak akan dijana sebagai tugasan guru ganti.'
+                : 'Waktu yang ditandakan tidak akan dijana sebagai tugasan guru ganti.';
+            content.appendChild(description);
+            let list = document.createElement('div');
+            list.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2';
+            let values = isClassTab
+                ? Array.from(new Set(Object.keys(generatedTimetableData).concat((databaseRecords.kelas || []).map(item => typeof item === 'string' ? item : item.name || item.nama).filter(Boolean))))
+                : timeSlotsData.filter(slot => slot.type === 'Waktu belajar').map(slot => String(slot.label));
+            let excluded = isClassTab ? reliefGenerationSettings.excludedClasses : reliefGenerationSettings.excludedPeriods;
+            values.forEach(value => {
+                let label = document.createElement('label');
+                label.className = 'flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-semibold text-slate-700';
+                let checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.value = value;
+                checkbox.checked = excluded.includes(value);
+                checkbox.addEventListener('change', function() {
+                    let updated = new Set(excluded);
+                    if(checkbox.checked) updated.add(value);
+                    else updated.delete(value);
+                    if(isClassTab) reliefGenerationSettings.excludedClasses = Array.from(updated);
+                    else reliefGenerationSettings.excludedPeriods = Array.from(updated);
+                });
+                let text = document.createElement('span');
+                text.textContent = isClassTab ? value : `Waktu ${value}`;
+                label.append(checkbox, text);
+                list.appendChild(label);
+            });
+            if(!values.length) {
+                let empty = document.createElement('p');
+                empty.className = 'text-slate-400 italic';
+                empty.textContent = isClassTab ? 'Tiada kelas dijumpai.' : 'Tiada waktu pengajaran dijumpai.';
+                content.appendChild(empty);
+            } else {
+                content.appendChild(list);
+            }
+        }
+        window.saveReliefGenerationSettings = async function() {
+            let savedToCloud = await saveDatabaseToCloud();
+            renderReliefAssignmentsTable();
+            showCustomAlert(savedToCloud
+                ? 'Tetapan penjanaan relief berjaya disimpan pada peranti dan awan.'
+                : 'Tetapan penjanaan relief disimpan pada peranti sahaja kerana pangkalan data awan tidak dapat dicapai.');
+        };
         function renderReliefAssignmentsTable() {
             let tbody = document.getElementById('relief-assignments-tbody');
             let picker = document.getElementById('relief-date-picker');
@@ -4721,7 +4936,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             let dayName = document.getElementById('relief-current-day').innerText;
             if(!tbody) return;
             if(reliefAbsentTeachers.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-slate-400 italic">Sila tandakan sekurang-kurangnya seorang guru tidak hadir di panel kiri.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-slate-400 italic">Sila tandakan sekurang-kurangnya seorang guru tidak hadir di panel kiri.</td></tr>`;
                 return;
             }
             let affectedSlots = [];
@@ -4732,6 +4947,8 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         learningSlots.forEach(slot => {
                             let cell = generatedTimetableData[cName][dayName][slot.label];
                             if(cell && cell.teacherName === absentTeacher) {
+                                if(reliefGenerationSettings.excludedClasses.includes(cName) ||
+                                   reliefGenerationSettings.excludedPeriods.includes(String(slot.label))) return;
                                 affectedSlots.push({
                                     absentTeacher,
                                     className: cName,
@@ -4745,14 +4962,15 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 }
             });
             if(affectedSlots.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-slate-400 italic">Guru yang dipilih tidak mempunyai kelas mengajar pada hari ${dayName}.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-slate-400 italic">Tiada tugasan relief untuk guru yang dipilih pada hari ${dayName} selepas pengecualian kelas dan waktu digunakan.</td></tr>`;
                 return;
             }
             tbody.innerHTML = '';
             let existingDateData = reliefAssignmentsData[dateStr] || {};
             affectedSlots.forEach((item, idx) => {
                 let slotKey = `${item.className}_${item.slotLabel}`;
-                let currentAssigned = existingDateData[slotKey] ? existingDateData[slotKey].substituteTeacher : '';
+                let savedAssignment = existingDateData[slotKey] || {};
+                let currentAssigned = savedAssignment.substituteTeacher || '';
                 let freeTeachers = getFreeTeachersForSlot(dayName, item.slotLabel);
                 let optionsHTML = `<option value="">-- Pilih Guru Ganti --</option>`;
                 freeTeachers.forEach(ft => {
@@ -4774,6 +4992,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                                 ${optionsHTML}
                             </select>
                         </td>
+                        <td class="border p-2 font-bold text-indigo-700">${getReliefNoteCode(savedAssignment)}</td>
                         <td class="border p-2">${statusBadge}</td>
                     </tr>
                 `;
@@ -4788,7 +5007,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 }
             }
             document.querySelectorAll('#relief-assignments-tbody select').forEach(sel => {
-                if(sel.value) busyTeacherNames.push(sel.value);
+                if(sel.value && sel.getAttribute('data-slot') === String(slotLabel)) busyTeacherNames.push(sel.value);
             });
             return allGuru.filter(g =>
                 !busyTeacherNames.includes(g.name) &&
@@ -4813,19 +5032,54 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             });
             return freeCount;
         }
-        function chooseRandomTeacherWithMostFreeSlots(dayName, slotLabel, assignedTeachers) {
-            let candidates = getFreeTeachersForSlot(dayName, slotLabel).filter(ft =>
-                !assignedTeachers.has(ft.name)
+        function getReliefTeacherMaximum(teacherName) {
+            return Math.max(1, Number(reliefGenerationSettings.teacherMaximums[teacherName]) || 1);
+        }
+        function isTeacherTeachingClass(teacherName, className) {
+            let classSchedule = generatedTimetableData[className] || {};
+            return Object.values(classSchedule).some(daySchedule =>
+                Object.values(daySchedule || {}).some(cell => cell && cell.teacherName === teacherName)
             );
-            if(candidates.length === 0) return '';
-
-            let maxFreeSlots = Math.max(...candidates.map(ft =>
-                getFreeSlotCount(dayName, ft.name)
-            ));
-            let bestCandidates = candidates.filter(ft =>
-                getFreeSlotCount(dayName, ft.name) === maxFreeSlots
+        }
+        function isTeacherTeachingSubject(teacherName, subjectCode) {
+            return Object.values(generatedTimetableData).some(classSchedule =>
+                Object.values(classSchedule || {}).some(daySchedule =>
+                    Object.values(daySchedule || {}).some(cell =>
+                        cell && cell.teacherName === teacherName && cell.subjectCode === subjectCode
+                    )
+                )
             );
-            return bestCandidates[Math.floor(Math.random() * bestCandidates.length)].name;
+        }
+        function getReliefNoteCode(assignment) {
+            if(assignment.noteCode) return assignment.noteCode;
+            if(!assignment.substituteTeacher) return '-';
+            return isTeacherTeachingClass(assignment.substituteTeacher, assignment.className)
+                ? 'GK'
+                : isTeacherTeachingSubject(assignment.substituteTeacher, assignment.subjectCode) ? 'GM' : 'GL';
+        }
+        function chooseReliefTeacher(dayName, item, preference, assignedCounts) {
+            let candidates = getFreeTeachersForSlot(dayName, item.slotLabel).filter(teacher =>
+                (assignedCounts[teacher.name] || 0) < getReliefTeacherMaximum(teacher.name)
+            );
+            if(!candidates.length) return null;
+            let noteCode = 'GL';
+            if(preference === 'class') {
+                let related = candidates.filter(teacher => isTeacherTeachingClass(teacher.name, item.className));
+                if(related.length) {
+                    candidates = related;
+                    noteCode = 'GK';
+                }
+            } else if(preference === 'subject') {
+                let related = candidates.filter(teacher => isTeacherTeachingSubject(teacher.name, item.subjectCode));
+                if(related.length) {
+                    candidates = related;
+                    noteCode = 'GM';
+                }
+            }
+            let maxFreeSlots = Math.max(...candidates.map(teacher => getFreeSlotCount(dayName, teacher.name)));
+            let bestCandidates = candidates.filter(teacher => getFreeSlotCount(dayName, teacher.name) === maxFreeSlots);
+            let selectedTeacher = bestCandidates[Math.floor(Math.random() * bestCandidates.length)];
+            return selectedTeacher ? { name: selectedTeacher.name, noteCode } : null;
         }
         window.saveReliefAssignments = function() {
             let picker = document.getElementById('relief-date-picker');
@@ -4833,38 +5087,88 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             if(!dateStr) return showCustomAlert('Sila pilih tarikh bertugas terlebih dahulu.');
             let selects = document.querySelectorAll('#relief-assignments-tbody select');
             if(selects.length === 0) return showCustomAlert('Tiada tugasan jadual untuk disimpan.');
+            document.getElementById('relief-priority-modal').classList.remove('hidden');
+        };
+        window.closeReliefPriorityModal = function() {
+            document.getElementById('relief-priority-modal').classList.add('hidden');
+        };
+        window.confirmReliefPriority = function() {
+            let selected = document.querySelector('input[name="relief-priority"]:checked');
+            let preference = selected ? selected.value : 'available';
+            closeReliefPriorityModal();
+            generateReliefAssignments(preference);
+        };
+        function generateReliefAssignments(preference) {
+            let picker = document.getElementById('relief-date-picker');
+            let dateStr = picker ? picker.value : '';
+            let selects = document.querySelectorAll('#relief-assignments-tbody select');
+            let manualCounts = {};
+            let manualTeacherSlots = new Set();
+            let manualAssignmentCount = 0;
+            selects.forEach(sel => {
+                if(sel.value) {
+                    manualAssignmentCount++;
+                    manualCounts[sel.value] = (manualCounts[sel.value] || 0) + 1;
+                    manualTeacherSlots.add(JSON.stringify([sel.value, sel.getAttribute('data-slot')]));
+                }
+            });
+            let overLimitTeacher = Object.keys(manualCounts).find(name =>
+                manualCounts[name] > getReliefTeacherMaximum(name)
+            );
+            if(overLimitTeacher) {
+                return showCustomAlert(`Had maksimum ${getReliefTeacherMaximum(overLimitTeacher)} tugasan telah dicapai oleh ${overLimitTeacher}. Sila ubah pilihan guru atau kemas kini tetapan.`);
+            }
+            if(manualTeacherSlots.size !== manualAssignmentCount) {
+                return showCustomAlert('Guru yang sama tidak boleh ditugaskan pada waktu yang sama. Sila semak pilihan guru ganti.');
+            }
             reliefAssignmentsData[dateStr] = {};
             let savedCount = 0;
-            let assignedTeachers = new Set();
+            let assignedCounts = Object.assign({}, manualCounts);
+            let unfilledCount = 0;
             selects.forEach(sel => {
                 let slotKey = sel.getAttribute('data-key');
                 let subTeacher = sel.value;
+                let isManualAssignment = Boolean(subTeacher);
                 let className = sel.getAttribute('data-class');
                 let slotLabel = sel.getAttribute('data-slot');
                 let absentTeacher = sel.getAttribute('data-absent');
                 let subjectCode = sel.getAttribute('data-subject');
+                let noteCode = '';
                 if(!subTeacher) {
-                    subTeacher = chooseRandomTeacherWithMostFreeSlots(
+                    let suggestion = chooseReliefTeacher(
                         document.getElementById('relief-current-day').innerText,
-                        slotLabel,
-                        assignedTeachers
+                        { className, slotLabel, subjectCode },
+                        preference,
+                        assignedCounts
                     );
-                    if(subTeacher) sel.value = subTeacher;
+                    if(suggestion) {
+                        subTeacher = suggestion.name;
+                        noteCode = suggestion.noteCode;
+                        sel.value = subTeacher;
+                    }
+                } else {
+                    noteCode = isTeacherTeachingClass(subTeacher, className)
+                        ? 'GK'
+                        : isTeacherTeachingSubject(subTeacher, subjectCode) ? 'GM' : 'GL';
                 }
                 if(subTeacher) {
-                    if(assignedTeachers.has(subTeacher)) {
+                    if(!isManualAssignment && (assignedCounts[subTeacher] || 0) >= getReliefTeacherMaximum(subTeacher)) {
+                        unfilledCount++;
                         return;
                     }
-                    assignedTeachers.add(subTeacher);
+                    if(!isManualAssignment) assignedCounts[subTeacher] = (assignedCounts[subTeacher] || 0) + 1;
                     reliefAssignmentsData[dateStr][slotKey] = {
                         className,
                         slotLabel,
                         absentTeacher,
                         subjectCode,
                         substituteTeacher: subTeacher,
+                        noteCode,
                         timestamp: new Date().toLocaleString('ms-MY')
                     };
                     savedCount++;
+                } else {
+                    unfilledCount++;
                 }
             });
             let logEntry = {
@@ -4875,7 +5179,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             reliefLogsData.unshift(logEntry);
             saveDatabaseToCloud();
             renderReliefAssignmentsTable();
-            showCustomAlert(`Berjaya menyimpan ${savedCount} penugasan guru ganti bagi tarikh ${dateStr}!`);
+            showCustomAlert(`Berjaya menyimpan ${savedCount} penugasan guru ganti bagi tarikh ${dateStr}.${unfilledCount ? ` ${unfilledCount} tugasan tidak dapat diisi kerana tiada guru yang memenuhi syarat.` : ''}`);
         };
         function initReliefLaporanView() {
             let picker = document.getElementById('relief-date-picker');
@@ -4890,20 +5194,24 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             if(!tbody) return;
             tbody.innerHTML = '';
             if(keys.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-slate-400 italic">Tiada rekod laporan relief yang disimpan pada tarikh ${dateStr}.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-slate-400 italic">Tiada rekod laporan relief yang disimpan pada tarikh ${dateStr}.</td></tr>`;
             } else {
                 keys.forEach(k => {
                     let item = dateData[k];
+                    let slotInfo = timeSlotsData.find(slot => String(slot.label) === String(item.slotLabel));
                     tbody.innerHTML += `
                         <tr class="border-b hover:bg-slate-50 font-medium">
                             <td class="border p-2 text-rose-700 font-bold">${item.absentTeacher}</td>
                             <td class="border p-2 font-bold text-[#0b1b3d]">${item.className}</td>
                             <td class="border p-2 font-semibold text-slate-700">${item.subjectCode}</td>
-                            <td class="border p-2">Waktu ${item.slotLabel}</td>
+                            <td class="border p-2">${slotInfo ? formatTo12Hour(slotInfo.start) : '-'}</td>
+                            <td class="border p-2">${slotInfo ? formatTo12Hour(slotInfo.end) : '-'}</td>
                             <td class="border p-2 text-emerald-700 font-bold">${item.substituteTeacher}</td>
-                            <td class="border p-2 text-[10px] text-slate-500">Sistem (Firebase)<br>${item.timestamp}</td>
+                            <td class="border p-2 font-bold text-indigo-700">${getReliefNoteCode(item)}</td>
+                            <td class="border p-2"></td>
                         </tr>
                     `;
+                    tbody.lastElementChild.dataset.substituteTeacher = item.substituteTeacher || '';
                 });
             }
             let logContainer = document.getElementById('relief-log-container');
@@ -4922,6 +5230,68 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 }
             }
         }
+        window.printReliefReport = function() {
+            document.querySelectorAll('#report-relief-tbody tr').forEach(row => row.classList.remove('relief-print-hidden'));
+            document.body.classList.remove('afz-relief-individual-printing');
+            document.body.classList.add('afz-relief-printing');
+            window.print();
+        };
+        window.printIndividualReliefReport = function() {
+            let picker = document.getElementById('relief-date-picker');
+            let dateStr = picker ? picker.value : new Date().toISOString().split('T')[0];
+            let dateData = reliefAssignmentsData[dateStr] || {};
+            let teachers = Array.from(new Set(Object.values(dateData).map(item => item.substituteTeacher).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ms'));
+            if(!teachers.length) return showCustomAlert(`Tiada tugasan guru ganti untuk dicetak pada tarikh ${dateStr}.`);
+            let select = document.getElementById('relief-individual-print-teacher');
+            select.innerHTML = '';
+            teachers.forEach(teacherName => {
+                let option = document.createElement('option');
+                option.value = teacherName;
+                option.textContent = teacherName;
+                select.appendChild(option);
+            });
+            document.getElementById('relief-individual-print-modal').classList.remove('hidden');
+        };
+        window.closeIndividualReliefPrintModal = function() {
+            document.getElementById('relief-individual-print-modal').classList.add('hidden');
+        };
+        window.confirmIndividualReliefPrint = function() {
+            let teacherName = document.getElementById('relief-individual-print-teacher').value;
+            closeIndividualReliefPrintModal();
+            let rows = Array.from(document.querySelectorAll('#report-relief-tbody tr'));
+            rows.forEach(row => {
+                row.classList.toggle('relief-print-hidden', row.dataset.substituteTeacher !== teacherName);
+            });
+            let title = document.querySelector('#printable-area h3');
+            let affectedStat = document.getElementById('stat-slots-affected');
+            let substituteStat = document.getElementById('stat-substitutes-count');
+            reliefPrintOriginals = {
+                title: title ? title.textContent : '',
+                affected: affectedStat ? affectedStat.textContent : '',
+                substitutes: substituteStat ? substituteStat.textContent : ''
+            };
+            if(title) title.textContent = `Laporan Relief Individu: ${teacherName}`;
+            let selectedCount = rows.filter(row => row.dataset.substituteTeacher === teacherName).length;
+            if(affectedStat) affectedStat.textContent = String(selectedCount);
+            if(substituteStat) substituteStat.textContent = selectedCount ? '1' : '0';
+            document.body.classList.add('afz-relief-individual-printing');
+            document.body.classList.add('afz-relief-printing');
+            window.print();
+        };
+        window.addEventListener('afterprint', function() {
+            document.body.classList.remove('afz-relief-printing');
+            document.body.classList.remove('afz-relief-individual-printing');
+            document.querySelectorAll('#report-relief-tbody tr').forEach(row => row.classList.remove('relief-print-hidden'));
+            if(reliefPrintOriginals) {
+                let title = document.querySelector('#printable-area h3');
+                let affectedStat = document.getElementById('stat-slots-affected');
+                let substituteStat = document.getElementById('stat-substitutes-count');
+                if(title) title.textContent = reliefPrintOriginals.title;
+                if(affectedStat) affectedStat.textContent = reliefPrintOriginals.affected;
+                if(substituteStat) substituteStat.textContent = reliefPrintOriginals.substitutes;
+                reliefPrintOriginals = null;
+            }
+        });
         window.onload = async () => {
             await firebaseReady;
             const cloudDataLoaded = await loadDatabaseFromCloud();
