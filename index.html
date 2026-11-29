@@ -4791,18 +4791,12 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200';
                 
                 container.innerHTML += `
-                    <div class="flex items-center justify-between p-2.5 rounded-xl border transition ${cardClass} cursor-pointer" onclick="toggleAbsentTeacher('${g.name}')">
+                    <div class="flex items-center p-2.5 rounded-xl border transition ${cardClass} cursor-pointer" onclick="toggleAbsentTeacher('${g.name}')">
                         <div class="flex items-center space-x-2">
                             <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${isChecked ? 'bg-white text-rose-600' : 'bg-slate-300 text-slate-600'}">
                                 ${isChecked ? '✕' : 'O'}
                             </span>
                             <span class="text-xs font-bold">${g.name} (${g.code})</span>
-                        </div>
-                        <div class="relative inline-block w-10 align-middle select-none" onclick="event.stopPropagation()">
-                            <input type="checkbox" id="absent-toggle-${g.id}" onchange="toggleAbsentTeacher('${g.name}')" ${isChecked ? 'checked' : ''} class="toggle-switch-checkbox hidden">
-                            <label for="absent-toggle-${g.id}" class="toggle-switch-label block overflow-hidden h-5 rounded-full bg-slate-300 cursor-pointer transition-colors duration-200">
-                                <span class="toggle-switch-dot block w-4 h-4 rounded-full bg-white shadow transform transition-transform duration-200 mt-0.5 ml-0.5"></span>
-                            </label>
                         </div>
                     </div>
                 `;
@@ -4823,18 +4817,12 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     ? 'bg-slate-800 text-white font-bold border-slate-700 shadow-sm' 
                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200';
                 container.innerHTML += `
-                    <div class="flex items-center justify-between p-2.5 rounded-xl border transition ${cardClass} cursor-pointer" onclick="toggleExemptTeacher('${g.name}')">
+                    <div class="flex items-center p-2.5 rounded-xl border transition ${cardClass} cursor-pointer" onclick="toggleExemptTeacher('${g.name}')">
                         <div class="flex items-center space-x-2">
                             <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${isChecked ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-500'}">
                                 ${isChecked ? '✓' : ''}
                             </span>
                             <span class="text-xs font-bold">${g.name}</span>
-                        </div>
-                        <div class="relative inline-block w-10 align-middle select-none" onclick="event.stopPropagation()">
-                            <input type="checkbox" id="exempt-toggle-${g.id}" onchange="toggleExemptTeacher('${g.name}')" ${isChecked ? 'checked' : ''} class="toggle-switch-checkbox hidden">
-                            <label for="exempt-toggle-${g.id}" class="toggle-switch-label block overflow-hidden h-5 rounded-full bg-slate-300 cursor-pointer transition-colors duration-200">
-                                <span class="toggle-switch-dot block w-4 h-4 rounded-full bg-white shadow transform transition-transform duration-200 mt-0.5 ml-0.5"></span>
-                            </label>
                         </div>
                     </div>
                 `;
