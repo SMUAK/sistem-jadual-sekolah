@@ -95,6 +95,19 @@
             font-size: 8pt !important;
         }
         .afz-relief-pdf-content tr.relief-print-hidden { display: none !important; }
+        #printable-master-area #master-school-address { margin-top: 1px; }
+        #printable-master-area #master-class-details { margin: 6px 0 2px; line-height: 1.5; }
+        #printable-master-area .afz-print-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            margin-top: 4px;
+            text-align: left;
+        }
+        #printable-master-area .afz-print-meta-row > p { flex: 1 1 auto; min-width: 0; margin: 0; text-align: left; }
+        #printable-master-area .afz-print-current-date { display: inline-flex; flex: 0 0 auto; white-space: nowrap; text-align: right; }
         .tree-line { border-left: 1px dotted #cbd5e1; margin-left: 1rem; padding-left: 0.75rem; } #tab-waktu, #tab-tetapan_masa_subjek, #tab-jana { width: 100%; max-width: 1024px; margin-left: auto; margin-right: auto; } #tab-waktu th:nth-child(3), #tab-waktu th:nth-child(4) { width: 192px; } #tab-tetapan_masa_subjek th:nth-child(2), #subject-time-config-tbody td:nth-child(2) { width: 256px; } #tab-data:has(#subtab-content-kunci_slot.hidden) { width: 100%; max-width: 1024px; margin-left: auto; margin-right: auto; } @media (min-width: 768px) { #tab-guru_matapelajaran > div > .grid { grid-template-columns: 280px minmax(0, 1fr); } #tab-guru_matapelajaran > div > .grid > div { grid-column: auto; min-width: 0; } } @media (min-width: 1024px) { #tab-tetapan > div { max-width: none; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; } #tab-tetapan > div > div:first-child { grid-column: 1 / -1; } #tab-tetapan > div > div { margin-top: 0; min-width: 0; } } @media (min-width: 1024px) { #relief-harian-subview > .grid { grid-template-columns: 360px minmax(0, 1fr); } #relief-harian-subview > .grid > div { grid-column: auto; min-width: 0; } } header > div { gap: 12px; } header nav { flex: 1 1 auto; min-width: 0; } header nav button { white-space: nowrap; } .header-date-badge { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; padding: 9px 14px; border-radius: 999px; background: #26354b; border: 1px solid #475569; color: #f1f5f9; font-size: 12px; font-weight: 700; white-space: nowrap; } .header-date-icon { position: relative; display: inline-block; width: 14px; height: 14px; border: 2px solid #7dd3fc; border-radius: 3px; } .header-date-icon::before { content: ""; position: absolute; left: -2px; right: -2px; top: 3px; border-top: 2px solid #7dd3fc; } .header-date-icon::after { content: ""; position: absolute; left: 3px; top: -4px; width: 4px; height: 4px; border-left: 2px solid #7dd3fc; border-right: 2px solid #7dd3fc; } @media (min-width: 1280px) { header > div { flex-wrap: nowrap; justify-content: flex-start; } header > div > div:first-child { flex: 0 0 460px; } header nav { margin-top: 0; } header nav button { font-size: 12px; padding-left: 8px; padding-right: 8px; } } @media (min-width: 1280px) { header > div > div:first-child > div:last-child > p:last-child { white-space: nowrap; } } header > div > div:first-child > div:first-child { width: 72px; height: 72px; padding: 4px; flex-shrink: 0; } @media (min-width: 1024px) { #tab-utama > .grid { width: 90%; margin-left: auto; margin-right: auto; } } @media print { @page { size: A4 portrait; margin: 12mm; } #printable-master-area { width: 100%; max-width: none; box-sizing: border-box; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; } #printable-master-area::before { content: "aFz Jadual Waktu & Guru Ganti"; display: block; text-align: center; font-size: 12px; font-weight: 700; margin-bottom: 8px; } #printable-master-area > .overflow-x-auto { overflow: visible !important; width: 100%; max-width: 100%; } #printable-master-area table { width: 100% !important; max-width: 100%; table-layout: fixed; } #printable-master-area th, #printable-master-area td { width: auto !important; min-width: 0 !important; padding: 3px 2px !important; font-size: 8px; white-space: normal !important; overflow-wrap: anywhere; } #printable-master-area th:first-child { width: 7% !important; } #printable-master-area th div { font-size: 7px !important; } #printable-master-area td div, #printable-master-area td span { font-size: 8px !important; } #printable-master-area tr { break-inside: avoid; } } .afz-print-footer { display: none; } @media print { #printable-master-area::before { content: none; display: none; } #printable-master-area > .afz-print-footer { display: block; text-align: left; width: 100%; margin: 10px 0 0 !important; font-size: 10px; color: #000; break-inside: avoid; } .afz-print-brand { text-align: left; font-size: 10px; } .afz-print-approval { margin-top: 6px; text-align: left; } .afz-approval-name { margin-top: 44px; font-weight: 700; } } .afz-print-current-date { display: none; } @media print { #printable-master-area .afz-print-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; } #printable-master-area .afz-print-meta-row > p { flex: 1 1 auto; min-width: 0; margin: 0; text-align: left; } #printable-master-area .afz-print-current-date { display: block; flex: 0 0 auto; white-space: nowrap; text-align: right; font-size: 13px; font-weight: 700; color: #000; } }
         
         /* Custom Modern Toggle Switch */
@@ -178,6 +191,9 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
 #afz-print2-area.p2-s1:not(.p2-portrait) .p2-table th .p2-time { font-size: 7px; }
 }
 @media print {
+    #afz-print2-area .p2-school-address { font-size: 10px; font-weight: 500; color: #000; margin: 0 0 3px; }
+    #afz-print2-area.p2-portrait .p2-school-address { font-size: 7px; margin-bottom: 1px; }
+    #afz-print2-area.p2-s1:not(.p2-portrait) .p2-school-address { font-size: 12px; }
     body.afz-analysis-printing > header { display: none !important; }
     body.afz-analysis-printing > main { padding: 0 !important; }
     body.afz-analysis-printing * { visibility: hidden !important; }
@@ -190,6 +206,15 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         width: 100%;
         padding: 0;
     }
+    body.afz-analysis-printing #analysis-print-school-header {
+        display: block !important;
+        text-align: center;
+        margin-bottom: 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #cbd5e1;
+    }
+    body.afz-analysis-printing .analysis-print-school-name { font-size: 13pt; font-weight: 700; color: #000; }
+    body.afz-analysis-printing .analysis-print-school-address { font-size: 9pt; color: #000; }
     body.afz-analysis-printing #tab-analisa_jadual .analysis-controls,
     body.afz-analysis-printing #tab-analisa_jadual .analysis-tabs { display: none !important; }
     body.afz-analysis-printing #analysis-report-content { overflow: visible !important; }
@@ -1128,8 +1153,11 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             </div>
             <div id="printable-master-area" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
                 <div class="text-center pb-2 border-b">
+                    <h2 id="master-school-name" class="text-xl font-extrabold text-[#0b1b3d]">SMU(A) Khairiah Banggol Setol</h2>
+                    <div id="master-school-address" class="text-xs text-slate-500"></div>
+                    <div id="master-class-details" class="hidden w-full text-left text-xs text-slate-700"></div>
                     <h3 id="master-table-title" class="text-lg font-bold text-[#0b1b3d]">Papar Jadual Waktu</h3>
-                    <p class="text-xs text-slate-500">Paparan penuh jadual mingguan mengikut slot waktu rasmi sekolah</p>
+                    <p id="master-version-name" class="text-xs text-slate-500">Paparan penuh jadual mingguan mengikut slot waktu rasmi sekolah</p>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse border border-slate-200 text-xs text-center">
@@ -1359,6 +1387,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         <!-- TAB: ANALISA JADUAL -->
         <section id="tab-analisa_jadual" class="hidden space-y-6">
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                <div id="analysis-print-school-header" class="hidden"></div>
                 <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-4">
                     <div>
                         <h2 class="text-xl font-bold text-[#0b1b3d]">Analisa Jadual</h2>
@@ -2643,9 +2672,18 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             }
         };
         window.printScheduleAnalysis = function() {
+            const printHeader = document.getElementById('analysis-print-school-header');
+            if(printHeader) {
+                printHeader.innerHTML = `<div class="analysis-print-school-name">${afzEsc(afzSchoolName())}</div><div class="analysis-print-school-address">${afzEsc(afzSchoolAddress())}</div>`;
+                printHeader.classList.remove('hidden');
+            }
             document.body.classList.add('afz-analysis-printing');
             const cleanup = function() {
                 document.body.classList.remove('afz-analysis-printing');
+                if(printHeader) {
+                    printHeader.classList.add('hidden');
+                    printHeader.innerHTML = '';
+                }
                 window.removeEventListener('afterprint', cleanup);
             };
             window.addEventListener('afterprint', cleanup);
@@ -2934,22 +2972,54 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 });
             }
         }
+        function afzSchoolAddress() {
+            let addressInput = document.getElementById('setting-school-address');
+            if(addressInput && addressInput.value.trim()) return addressInput.value.trim();
+            return schoolInfoSettings && schoolInfoSettings.address
+                ? String(schoolInfoSettings.address).trim()
+                : '';
+        }
         window.renderMasterTimetable = function() {
             let selectTargetEl = document.getElementById('master-select-target');
             let selectTarget = selectTargetEl ? selectTargetEl.value : '';
-            let titleEl = document.getElementById('master-table-title'); if(titleEl) { let sn = document.getElementById('master-school-name'); if(!sn) { sn = document.createElement('h2'); sn.id = 'master-school-name'; sn.className = 'text-xl font-extrabold text-[#0b1b3d]'; titleEl.parentNode.insertBefore(sn, titleEl); } sn.innerText = afzSchoolName(); const vn = titleEl.parentNode.querySelector('p'); if(vn) { vn.id = 'master-version-name'; vn.innerText = afzVersionName(); } }
+            let titleEl = document.getElementById('master-table-title');
+            let schoolNameEl = document.getElementById('master-school-name');
+            let schoolAddressEl = document.getElementById('master-school-address');
+            let classDetailsEl = document.getElementById('master-class-details');
+            let versionEl = document.getElementById('master-version-name');
+            if(schoolNameEl) schoolNameEl.textContent = afzSchoolName();
+            if(schoolAddressEl) schoolAddressEl.textContent = afzSchoolAddress();
+            if(versionEl) versionEl.textContent = afzVersionName();
             let theadRow = document.getElementById('master-thead-row');
             let tbody = document.getElementById('master-tbody');
             if(!tbody) return;
             if(!selectTarget) {
-                if(titleEl) titleEl.innerText = "Sila daftar kelas dan guru terlebih dahulu";
+                if(classDetailsEl) classDetailsEl.classList.add('hidden');
+                if(titleEl) {
+                    titleEl.classList.remove('hidden');
+                    titleEl.style.textAlign = '';
+                    titleEl.innerText = "Sila daftar kelas dan guru terlebih dahulu";
+                }
                 tbody.innerHTML = `<tr><td colspan="15" class="p-6 text-slate-400 italic">Tiada data dijumpai.</td></tr>`;
                 return;
             }
             if(currentMasterMode === 'kelas') {
-                if(titleEl) titleEl.innerText = `Jadual Waktu Kelas: ${selectTarget}`;
+                let classRecord = (databaseRecords.kelas || []).find(k => k.name === selectTarget);
+                let guruKelas = classRecord && classRecord.category && String(classRecord.category).trim()
+                    ? classRecord.category
+                    : '-';
+                if(classDetailsEl) {
+                    classDetailsEl.innerHTML = `<div><b>Kelas :</b> ${afzEsc(selectTarget)}</div><div><b>Guru Kelas :</b> ${afzEsc(guruKelas)}</div>`;
+                    classDetailsEl.classList.remove('hidden');
+                }
+                if(titleEl) titleEl.classList.add('hidden');
             } else {
-                if(titleEl) titleEl.innerText = `Jadual Waktu Guru: ${selectTarget}`;
+                if(classDetailsEl) classDetailsEl.classList.add('hidden');
+                if(titleEl) {
+                    titleEl.classList.remove('hidden');
+                    titleEl.style.textAlign = '';
+                    titleEl.innerText = `Jadual Waktu Guru: ${selectTarget}`;
+                }
             }
             let theadHTML = `<th class="border border-slate-300 p-2.5 w-24">HARI</th>`;
             timeSlotsData.forEach((slot) => {
@@ -3072,7 +3142,7 @@ tr += s1 ? '<td class="p2-cell p2-empty">Kosong</td>' : '<td class="p2-cell"></t
 body += '<tr>' + tr + '</tr>';
 });
 const title = (mode === 'guru' ? 'Jadual Waktu Guru: ' : 'Jadual Waktu Kelas: ') + val; let kRec = (databaseRecords.kelas || []).find(function(k) { return k.name === val; }); const guruKelas = (kRec && kRec.category && String(kRec.category).trim()) ? kRec.category : '-'; const isK = (mode !== 'guru'); const titleHTML = isK ? '<div class="p2-kelasline"><b>Kelas :</b> ' + afzEsc(val) + '</div><div class="p2-kelasline"><b>Guru Kelas :</b> ' + afzEsc(guruKelas) + '</div>' : '<div class="p2-kelasline"><b>Jadual Waktu Guru :</b> ' + afzEsc(val) + '</div>';
-return '<div class="p2-block' + (ctx.withAnalisa ? ' p2-has-analisa' : '') + '"><div class="p2-head"><div class="p2-school">' + afzEsc(afzSchoolName()) + '</div>' + titleHTML +
+return '<div class="p2-block' + (ctx.withAnalisa ? ' p2-has-analisa' : '') + '"><div class="p2-head"><div class="p2-school">' + afzEsc(afzSchoolName()) + '</div><div class="p2-school-address">' + afzEsc(afzSchoolAddress()) + '</div>' + titleHTML +
 '<div class="p2-meta"><span' + ' class="p2-date"' + '>' + afzEsc(afzVersionName()) + '</span><span class="p2-date">' + '<span class="p2-sep">|</span> ' + ctx.dateTxt + '</span></div></div>' +
 '<table class="p2-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' + (ctx.withAnalisa ? afzAnalisaHTML(val) : '') +
 '<div class="p2-footer"><div>aFz Jadual Waktu &amp; Guru Ganti</div><div class="p2-approve"><div>Disahkan oleh,</div><div class="p2-approve-name">' + (ctx.pName ? '(' + afzEsc(ctx.pName.toLocaleUpperCase('ms-MY')) + ')' : '') + '</div><div>Pengetua</div></div></div></div>';
