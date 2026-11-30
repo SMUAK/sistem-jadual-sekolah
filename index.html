@@ -1017,9 +1017,10 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                                 <select id="auto-select-class" class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-medium text-[#0b1b3d]">
                                     <option value="Semua">Semua kelas</option>
                                 </select>
+                                <p class="mt-1 text-[11px] text-slate-500">Jika semua kelas dipilih, semua jadual yang tidak dikunci akan dijana semula bersama. Slot yang dikunci dikekalkan; sistem mencuba sehingga 20 susunan.</p>
                             </div>
                             <div class="space-y-2 pt-2 border-t">
-                                <label class="font-semibold text-slate-700 block">Mod Penjanaan</label>
+                                <label class="font-semibold text-slate-700 block">Mod Penjanaan (jika jana satu kelas)</label>
                                 <label class="flex items-start space-x-2 cursor-pointer">
                                     <input type="radio" name="auto-mode" value="kosong" checked class="mt-0.5">
                                     <span><b>Isi slot kosong sahaja</b></span>
@@ -1032,6 +1033,10 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                             <div class="pt-3 space-y-2">
                                 <button onclick="startAutoGeneration()" class="w-full bg-[#0b1b3d] hover:bg-[#132d60] text-white py-3 rounded-xl text-xs font-bold shadow transition flex justify-center items-center space-x-2">
                                     <span>🚀 MULA JANA JADUAL PINTAR</span>
+                                </button>
+                                <button id="generation-notifications-button" onclick="showGenerationNotifications()" class="w-full bg-slate-100 hover:bg-slate-200 text-[#0b1b3d] py-2.5 rounded-xl text-xs font-semibold transition flex justify-center items-center space-x-2">
+                                    <span>🔔 Notifikasi Sistem</span>
+                                    <span id="generation-notifications-count" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
                                 </button>
                                 <button onclick="resetAllSchedules()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 py-2.5 rounded-xl text-xs font-semibold transition flex justify-center items-center space-x-1">
                                     <span>🗑️ Reset (Kosongkan Jadual)</span>
@@ -1501,7 +1506,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
     <div id="custom-modal-dialog" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm hidden flex items-center justify-center z-50">
         <div class="bg-white w-full max-w-md p-6 rounded-2xl shadow-2xl border space-y-4">
             <h3 id="custom-modal-title" class="text-base font-bold text-[#0b1b3d]">Pengesahan Sistem</h3>
-            <p id="custom-modal-message" class="text-xs text-slate-600 leading-relaxed"></p>
+            <p id="custom-modal-message" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line max-h-64 overflow-y-auto"></p>
             <div id="custom-modal-input-container" class="hidden pt-2">
                 <select id="custom-modal-select" class="w-full px-3 py-2 border rounded-xl bg-slate-50 text-xs font-bold text-[#0b1b3d] mb-2 hidden"></select>
                 <input type="text" id="custom-modal-input" class="w-full px-3 py-2 border rounded-xl text-xs bg-slate-50">
@@ -1730,6 +1735,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         ];
         let blockedTimesData = [];
         let generatedTimetableData = {};
+        let generationIssuesData = {};
         let lockedSlotsData = {}; 
         let savedTimetableVersions = [];
         let generationSettings = {
@@ -1928,6 +1934,10 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     return fallback;
                 }
             };
+            const storedGenerationIssues = safeParse('school_generation_issues', generationIssuesData);
+            generationIssuesData = storedGenerationIssues && typeof storedGenerationIssues === 'object' && !Array.isArray(storedGenerationIssues)
+                ? storedGenerationIssues
+                : {};
             const loadLocalFallback = function() {
                 databaseRecords = safeParse('school_database', databaseRecords);
                 timeSlotsData = safeParse('school_time_slots', timeSlotsData);
@@ -1971,6 +1981,9 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     if(cloudData.timeSlotsData) timeSlotsData = cloudData.timeSlotsData;
                     if(cloudData.blockedTimesData) blockedTimesData = cloudData.blockedTimesData;
                     if(cloudData.generatedTimetableData) generatedTimetableData = cloudData.generatedTimetableData;
+                    if(cloudData.generationIssuesData && typeof cloudData.generationIssuesData === 'object' && !Array.isArray(cloudData.generationIssuesData)) {
+                        generationIssuesData = cloudData.generationIssuesData;
+                    }
                     if(cloudData.generationSettings) generationSettings = cloudData.generationSettings;
                     else generationSettings = safeParse('school_generation_settings', generationSettings);
                     if(cloudData.gmpAllocations) gmpAllocations = cloudData.gmpAllocations;
@@ -2177,6 +2190,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             localStorage.setItem('school_time_slots', JSON.stringify(timeSlotsData));
             localStorage.setItem('school_blocked_times', JSON.stringify(blockedTimesData));
             localStorage.setItem('school_generated_timetable', JSON.stringify(generatedTimetableData));
+            localStorage.setItem('school_generation_issues', JSON.stringify(generationIssuesData));
             localStorage.setItem('school_generation_settings', JSON.stringify(generationSettings));
             localStorage.setItem('school_gmp_allocations', JSON.stringify(gmpAllocations));
             localStorage.setItem('school_agihan_waktu', JSON.stringify(agihanWaktuData));
@@ -2198,6 +2212,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     timeSlotsData,
                     blockedTimesData,
                     generatedTimetableData,
+                    generationIssuesData,
                     generationSettings,
                     gmpAllocations,
                     agihanWaktuData,
@@ -3311,6 +3326,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
         function renderClassStatusTable() {
             const tbody = document.getElementById('class-status-tbody');
             if(!tbody) return;
+            updateGenerationNotificationButton();
             tbody.innerHTML = '';
             let classes = databaseRecords.kelas || [];
             let learningSlots = timeSlotsData.filter(s => s.type === 'Waktu belajar');
@@ -3336,18 +3352,22 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     });
                 }
                 let percent = (hasBasicData && totalSlotsCount > 0) ? Math.round((filledCount / totalSlotsCount) * 100) : 0;
+                const hasGenerationError = Array.isArray(generationIssuesData[k.name]) && generationIssuesData[k.name].length > 0;
+                const progressColor = hasGenerationError ? 'bg-rose-600' : 'bg-sky-600';
+                const progressTextColor = hasGenerationError ? 'text-rose-700' : 'text-sky-700';
+                const progressCellColor = hasGenerationError ? 'bg-rose-50' : 'bg-sky-50';
                 
                 tbody.innerHTML += `
                     <tr class="border-b border-slate-200 hover:bg-slate-50 transition">
                         <td class="border border-slate-300 p-2.5 text-left pl-4 font-bold text-[#0b1b3d]">${k.name}</td>
-                        <td class="border border-slate-300 p-2.5">
+                        <td class="border border-slate-300 p-2.5 ${progressCellColor}">
                             <div class="space-y-1">
                                 <div class="flex justify-between text-[11px] font-semibold text-slate-600">
-                                    <span>${percent}%</span>
+                                    <span class="${progressTextColor}">${percent}%${hasGenerationError ? ' · Gagal' : ''}</span>
                                     <span>${hasBasicData ? filledCount : 0} / ${totalSlotsCount} Slot</span>
                                 </div>
                                 <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                                    <div class="bg-emerald-600 h-2 rounded-full transition-all duration-300" style="width: ${percent}%;"></div>
+                                    <div class="${progressColor} h-2 rounded-full transition-all duration-300" style="width: ${percent}%;"></div>
                                 </div>
                             </div>
                         </td>
@@ -3361,6 +3381,27 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 `;
             });
         }
+        function updateGenerationNotificationButton() {
+            const countEl = document.getElementById('generation-notifications-count');
+            if(!countEl) return;
+            const failedClasses = Object.values(generationIssuesData || {})
+                .filter(messages => Array.isArray(messages) && messages.length > 0).length;
+            countEl.innerText = String(failedClasses);
+            countEl.className = failedClasses > 0
+                ? 'px-2 py-0.5 rounded-full bg-rose-600 text-white'
+                : 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+        }
+        window.showGenerationNotifications = function() {
+            const failures = Object.entries(generationIssuesData || {})
+                .filter(([, messages]) => Array.isArray(messages) && messages.length > 0);
+            if(failures.length === 0) {
+                return showCustomAlert('Tiada ralat penjanaan direkodkan.');
+            }
+            const message = failures.map(([className, messages]) =>
+                `${className}\n${messages.map(item => `• ${item}`).join('\n')}`
+            ).join('\n\n');
+            showCustomAlert(`Kelas yang belum berjaya dijana:\n\n${message}`);
+        };
         function afzNormaliseSlotLabel(slotLabel) {
             return String(slotLabel || '').replace(/^Waktu\s+/i, '').trim();
         }
@@ -3536,7 +3577,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             });
             return issues;
         }
-        function afzRunGeneration(classesToProcess, resetMode) {
+        function afzRunGeneration(classesToProcess, resetMode, keepPartialOnFailure = false, allowPartialSchedule = false, generationDayOrder = null) {
             const issues = afzValidateGeneration(classesToProcess, resetMode);
             if(issues.length) {
                 return { success: false, message: 'Jadual belum dijana. Sila betulkan perkara berikut:\n' + issues.slice(0, 8).join('\n') };
@@ -3544,7 +3585,8 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             const previousSchedule = JSON.parse(JSON.stringify(generatedTimetableData || {}));
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
             const learningSlots = timeSlotsData.filter(slot => slot.type === 'Waktu belajar');
-            const periods = days.flatMap(day => learningSlots.map(slot => ({ day, slot })));
+            const orderedDays = Array.isArray(generationDayOrder) ? generationDayOrder : days;
+            const periods = orderedDays.flatMap(day => learningSlots.map(slot => ({ day, slot })));
             const targetClasses = new Set(classesToProcess.map(classRecord => classRecord.name));
             const remaining = {};
             const remainingUnits = {};
@@ -3723,6 +3765,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 );
                 const solvePeriod = remainingClasses => {
                     if(remainingClasses.length === 0) {
+                        if(allowPartialSchedule) return true;
                         for(const [key, count] of remainingDemand) {
                             if(count > countFutureAvailability(key, periodIndex + 1)) return false;
                         }
@@ -3740,7 +3783,8 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                                     subjectCode,
                                     unitType,
                                     blockSize: unitType === 'single' ? 1 : unitType === 'double' ? 2 : 3,
-                                    teacherName: afzTeacherNameFromCode(gmpAllocations[`${classRecord.name}_${subjectCode}`])
+                                    teacherName: afzTeacherNameFromCode(gmpAllocations[`${classRecord.name}_${subjectCode}`]),
+                                    tieBreaker: allowPartialSchedule ? Math.random() : 0
                                 })))
                             .filter(option => {
                                 const key = teacherKey(option.teacherName);
@@ -3783,7 +3827,8 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                                 const bCount = classSubjectDayCounts.get(classSubjectDayKey(classRecord.name, period.day, b.subjectCode)) || 0;
                                 if(aCount !== bCount) return aCount - bCount;
                             }
-                            return slackFor(a) - slackFor(b);
+                            const slackDifference = slackFor(a) - slackFor(b);
+                            return slackDifference || a.tieBreaker - b.tieBreaker;
                         });
                         const slack = options.length ? slackFor(options[0]) : Infinity;
                         if(!bestOptions || options.length < bestOptions.length ||
@@ -3794,7 +3839,10 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                             if(!options.length) break;
                         }
                     }
-                    if(!bestOptions || bestOptions.length === 0) return false;
+                    if(!bestOptions || bestOptions.length === 0) {
+                        if(!allowPartialSchedule) return false;
+                        return solvePeriod(remainingClasses.filter((_, index) => index !== bestIndex));
+                    }
                     const classRecord = remainingClasses[bestIndex];
                     const nextClasses = remainingClasses.filter((_, index) => index !== bestIndex);
                     for(const option of bestOptions) {
@@ -3845,10 +3893,12 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 }
             }
             if(failures.length) {
-                generatedTimetableData = previousSchedule;
+                if(!keepPartialOnFailure) generatedTimetableData = previousSchedule;
                 return {
                     success: false,
-                    message: 'Jadual tidak lengkap dan perubahan dibatalkan:\n' + failures.join('\n')
+                    message: keepPartialOnFailure
+                        ? 'Jadual kelas tidak lengkap; slot yang berjaya dijana dikekalkan:\n' + failures.join('\n')
+                        : 'Jadual tidak lengkap dan perubahan dibatalkan:\n' + failures.join('\n')
                 };
             }
             classesToProcess.forEach(classRecord => {
@@ -3873,13 +3923,166 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 });
             });
             if(failures.length) {
-                generatedTimetableData = previousSchedule;
+                if(!keepPartialOnFailure) generatedTimetableData = previousSchedule;
                 return {
                     success: false,
-                    message: 'Jadual tidak lengkap dan perubahan dibatalkan:\n' + [...new Set(failures)].slice(0, 8).join('\n')
+                    message: keepPartialOnFailure
+                        ? 'Jadual kelas tidak lengkap; slot yang berjaya dijana dikekalkan:\n' + [...new Set(failures)].slice(0, 8).join('\n')
+                        : 'Jadual tidak lengkap dan perubahan dibatalkan:\n' + [...new Set(failures)].slice(0, 8).join('\n')
                 };
             }
             return { success: true };
+        }
+        function afzRunGenerationPerClass(classesToProcess, resetMode) {
+            if(resetMode) {
+                classesToProcess.forEach(classRecord => {
+                    generatedTimetableData[classRecord.name] = {};
+                    Object.entries(lockedSlotsData[classRecord.name] || {}).forEach(([day, slots]) => {
+                        generatedTimetableData[classRecord.name][day] = Object.assign({}, slots);
+                    });
+                });
+            }
+            const successfulClasses = [];
+            const failedClasses = [];
+            classesToProcess.forEach(classRecord => {
+                delete generationIssuesData[classRecord.name];
+                const result = afzRunGeneration([classRecord], resetMode, true);
+                if(result.success) {
+                    successfulClasses.push(classRecord.name);
+                    return;
+                }
+                const details = String(result.message || 'Penjanaan kelas tidak berjaya.')
+                    .split('\n')
+                    .slice(1)
+                    .filter(Boolean);
+                generationIssuesData[classRecord.name] = details.length
+                    ? details
+                    : [String(result.message || 'Penjanaan kelas tidak berjaya.')];
+                failedClasses.push({
+                    name: classRecord.name,
+                    messages: generationIssuesData[classRecord.name]
+                });
+            });
+            updateGenerationNotificationButton();
+            return { success: failedClasses.length === 0, successfulClasses, failedClasses };
+        }
+        async function afzRunGenerationGlobally(classesToProcess, maxAttempts = 20) {
+            const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
+            const expectedSlots = timeSlotsData.filter(slot => slot.type === 'Waktu belajar').length * days.length;
+            const totalPossibleSlots = classesToProcess.length * expectedSlots;
+            const originalSchedule = JSON.parse(JSON.stringify(generatedTimetableData || {}));
+            const baselineSchedule = JSON.parse(JSON.stringify(originalSchedule));
+            classesToProcess.forEach(classRecord => {
+                baselineSchedule[classRecord.name] = {};
+                Object.entries(lockedSlotsData[classRecord.name] || {}).forEach(([day, slots]) => {
+                    baselineSchedule[classRecord.name][day] = Object.assign({}, slots);
+                });
+            });
+            const cloneSchedule = schedule => JSON.parse(JSON.stringify(schedule));
+            const countClassSlots = (schedule, className) =>
+                Object.values(schedule[className] || {}).reduce((total, slots) => total + Object.keys(slots || {}).length, 0);
+            let bestSchedule = cloneSchedule(baselineSchedule);
+            let bestIssues = {};
+            let bestSuccessfulClasses = [];
+            let bestScore = -1;
+            let attempts = 0;
+            for(let attempt = 0; attempt < maxAttempts; attempt++) {
+                generatedTimetableData = cloneSchedule(baselineSchedule);
+                const attemptClasses = classesToProcess.slice();
+                if(attempt > 0) {
+                    for(let index = attemptClasses.length - 1; index > 0; index--) {
+                        const swapIndex = Math.floor(Math.random() * (index + 1));
+                        [attemptClasses[index], attemptClasses[swapIndex]] =
+                            [attemptClasses[swapIndex], attemptClasses[index]];
+                    }
+                }
+                const attemptDays = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
+                if(attempt > 0) {
+                    for(let index = attemptDays.length - 1; index > 0; index--) {
+                        const swapIndex = Math.floor(Math.random() * (index + 1));
+                        [attemptDays[index], attemptDays[swapIndex]] =
+                            [attemptDays[swapIndex], attemptDays[index]];
+                    }
+                }
+                const result = afzRunGeneration(attemptClasses, true, true, true, attemptDays);
+                attempts = attempt + 1;
+                const details = String(result.message || '').split('\n').slice(1).filter(Boolean);
+                const placementFailure = !result.success &&
+                    String(result.message || '').startsWith('Jadual kelas tidak lengkap; slot yang berjaya dijana dikekalkan:') &&
+                    !details.some(detail => detail.includes('bertindih'));
+                const filledSlots = classesToProcess.reduce((total, classRecord) =>
+                    total + Math.min(expectedSlots, countClassSlots(generatedTimetableData, classRecord.name)), 0);
+                const completeClasses = classesToProcess
+                    .filter(classRecord => countClassSlots(generatedTimetableData, classRecord.name) >= expectedSlots)
+                    .map(classRecord => classRecord.name);
+                const successfulClasses = result.success
+                    ? completeClasses
+                    : placementFailure ? completeClasses : [];
+                const failedClasses = classesToProcess
+                    .filter(classRecord => !successfulClasses.includes(classRecord.name))
+                    .map(classRecord => {
+                        const relatedDetails = details.filter(detail => detail.includes(classRecord.name));
+                        const messages = relatedDetails.length
+                            ? relatedDetails
+                            : details.length ? details : ['Jadual kelas belum dapat dijana sepenuhnya.'];
+                        return { name: classRecord.name, messages };
+                    });
+                const issuesForAttempt = {};
+                failedClasses.forEach(item => {
+                    issuesForAttempt[item.name] = item.messages.slice();
+                });
+                const score = successfulClasses.length * (totalPossibleSlots + 1) + filledSlots;
+                if(score > bestScore) {
+                    bestScore = score;
+                    bestSchedule = cloneSchedule(generatedTimetableData);
+                    bestIssues = issuesForAttempt;
+                    bestSuccessfulClasses = successfulClasses.slice();
+                }
+                const nonRetryableFailure = !result.success && (
+                    String(result.message || '').startsWith('Jadual belum dijana. Sila betulkan perkara berikut:') ||
+                    String(result.message || '').startsWith('Tetapan Penjanaan bercanggah dengan slot sedia ada/kunci;')
+                );
+                if(nonRetryableFailure) {
+                    bestSchedule = cloneSchedule(originalSchedule);
+                    bestIssues = issuesForAttempt;
+                    bestSuccessfulClasses = [];
+                    break;
+                }
+                if(result.success && successfulClasses.length === classesToProcess.length) break;
+                if(attempt + 1 < maxAttempts) {
+                    const progressBar = document.getElementById('progress-bar-fill');
+                    const progressText = document.getElementById('progress-percent-text');
+                    const statusText = document.getElementById('progress-status-text');
+                    if(progressBar) progressBar.style.width = `${Math.round((attempt + 1) / maxAttempts * 100)}%`;
+                    if(progressText) progressText.innerText = `${attempt + 1}/${maxAttempts}`;
+                    if(statusText) statusText.innerText = `Mencari susunan global ${attempt + 1}/${maxAttempts}...`;
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                }
+            }
+            generatedTimetableData = bestSchedule;
+            classesToProcess.forEach(classRecord => {
+                if(bestIssues[classRecord.name]) {
+                    generationIssuesData[classRecord.name] = [
+                        ...bestIssues[classRecord.name],
+                        `Belum lengkap selepas ${attempts} cubaan global; jadual terbaik dikekalkan.`
+                    ];
+                } else {
+                    delete generationIssuesData[classRecord.name];
+                }
+            });
+            updateGenerationNotificationButton();
+            const failedClasses = classesToProcess
+                .filter(classRecord => !bestSuccessfulClasses.includes(classRecord.name))
+                .map(classRecord => ({
+                    name: classRecord.name,
+                    messages: bestIssues[classRecord.name] || ['Jadual kelas belum dapat dijana sepenuhnya.']
+                }));
+            return {
+                success: failedClasses.length === 0,
+                successfulClasses: bestSuccessfulClasses,
+                failedClasses,
+                attempts
+            };
         }
         window.startAutoGeneration = function() {
             let subjects = databaseRecords.subjek || [];
@@ -3893,39 +4096,52 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             if(classesToProcess.length === 0) {
                 return showCustomAlert('Tiada kelas sah dipilih untuk dijana.');
             }
-            let modal = document.getElementById('generation-progress-modal');
-            let bar = document.getElementById('progress-bar-fill');
-            let statusText = document.getElementById('progress-status-text');
-            let percentText = document.getElementById('progress-percent-text');
-            if(modal) modal.classList.remove('hidden');
-            if(bar) bar.style.width = '0%';
-            if(percentText) percentText.innerText = '0%';
-            setTimeout(async () => {
-                let modRadio = document.querySelector('input[name="auto-mode"]:checked');
-                let resetMode = modRadio && modRadio.value === 'reset';
-                const result = afzRunGeneration(classesToProcess, resetMode);
-                if(!result.success) {
-                    if(modal) modal.classList.add('hidden');
-                    renderClassStatusTable();
-                    showCustomAlert(result.message);
-                    return;
-                }
-                const savedToCloud = await saveDatabaseToCloud();
-                if(bar) bar.style.width = '100%';
-                if(percentText) percentText.innerText = '100%';
-                if(statusText) statusText.innerText = savedToCloud ? 'Penjanaan selesai!' : 'Jadual dijana; simpanan awan gagal.';
-                setTimeout(() => {
-                    if(modal) modal.classList.add('hidden');
-                    renderClassStatusTable();
-                    if(!savedToCloud) {
-                        showCustomAlert('Jadual lengkap dijana dan disimpan pada peranti, tetapi gagal disimpan ke awan. Semak sambungan dan cuba simpan semula.');
-                    } else if(targetClass === 'Semua') {
-                        afzPromptSaveVersion();
-                    } else {
-                        showCustomAlert('Jadual pintar berjaya dijana!');
+            const beginGeneration = function() {
+                let modal = document.getElementById('generation-progress-modal');
+                let bar = document.getElementById('progress-bar-fill');
+                let statusText = document.getElementById('progress-status-text');
+                let percentText = document.getElementById('progress-percent-text');
+                if(modal) modal.classList.remove('hidden');
+                if(bar) bar.style.width = '0%';
+                if(percentText) percentText.innerText = '0%';
+                setTimeout(async () => {
+                    let modRadio = document.querySelector('input[name="auto-mode"]:checked');
+                    let resetMode = modRadio && modRadio.value === 'reset';
+                    const result = targetClass === 'Semua'
+                        ? await afzRunGenerationGlobally(classesToProcess)
+                        : afzRunGenerationPerClass(classesToProcess, resetMode);
+                    const savedToCloud = await saveDatabaseToCloud();
+                    if(bar) bar.style.width = '100%';
+                    if(percentText) percentText.innerText = '100%';
+                    if(statusText) {
+                        statusText.innerText = result.failedClasses.length
+                            ? targetClass === 'Semua'
+                                ? `Selepas ${result.attempts} cubaan global: ${result.successfulClasses.length} kelas berjaya, ${result.failedClasses.length} belum lengkap. Klik Notifikasi Sistem untuk butiran.`
+                                : `Cubaan selesai: ${result.successfulClasses.length} kelas berjaya, ${result.failedClasses.length} belum lengkap. Klik Notifikasi Sistem untuk butiran.`
+                            : savedToCloud ? 'Penjanaan selesai!' : 'Jadual dijana; simpanan awan gagal.';
                     }
-                }, 300);
-            }, 200);
+                    setTimeout(() => {
+                        if(modal) modal.classList.add('hidden');
+                        renderClassStatusTable();
+                        if(!savedToCloud) {
+                            showCustomAlert('Jadual dan status penjanaan disimpan pada peranti, tetapi gagal disimpan ke awan. Semak sambungan dan cuba simpan semula.');
+                        } else if(result.failedClasses.length > 0) {
+                            return;
+                        } else if(targetClass === 'Semua') {
+                            afzPromptSaveVersion();
+                        } else {
+                            showCustomAlert('Jadual pintar berjaya dijana!');
+                        }
+                    }, 300);
+                }, 200);
+            };
+            if(targetClass === 'Semua') {
+                return showCustomConfirm(
+                    'Penjanaan semua kelas akan menyusun semula semua slot yang tidak dikunci. Slot yang dikunci akan dikekalkan. Teruskan?',
+                    confirmed => { if(confirmed) beginGeneration(); }
+                );
+            }
+            beginGeneration();
         }
         window.afzPromptSaveVersion = function() { showCustomPrompt('Jadual pintar berjaya dijana! Sila isi nama versi untuk disimpan (contoh: Jadual Waktu 3 - November 2026). Tekan Batal untuk simpan kemudian.', '', function(val) { let name = (val || '').trim(); if(!name) return; let el = document.getElementById('backup-version-name'); if(el) { el.value = name; } saveBackupVersion(); }); }; window.janaSingleClass = function(className) {
             let subjects = databaseRecords.subjek || [];
@@ -3940,21 +4156,19 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             if(modal) modal.classList.remove('hidden');
             if(bar) bar.style.width = '0%';
             setTimeout(async () => {
-                const result = afzRunGeneration([classRecord], true);
-                if(!result.success) {
-                    if(modal) modal.classList.add('hidden');
-                    renderClassStatusTable();
-                    showCustomAlert(result.message);
-                    return;
-                }
+                const result = afzRunGenerationPerClass([classRecord], true);
                 const savedToCloud = await saveDatabaseToCloud();
                 if(bar) bar.style.width = '100%';
                 setTimeout(() => {
                     if(modal) modal.classList.add('hidden');
                     renderClassStatusTable();
-                    showCustomAlert(savedToCloud
-                        ? `Jadual bagi kelas ${className} berjaya dijana!`
-                        : `Jadual bagi kelas ${className} dijana dan disimpan pada peranti, tetapi gagal disimpan ke awan.`);
+                    if(!savedToCloud) {
+                        showCustomAlert('Jadual dan status penjanaan disimpan pada peranti, tetapi gagal disimpan ke awan. Semak sambungan dan cuba simpan semula.');
+                    } else if(result.failedClasses.length > 0) {
+                        return;
+                    } else {
+                        showCustomAlert(`Jadual bagi kelas ${className} berjaya dijana!`);
+                    }
                 }, 300);
             }, 200);
         }
@@ -3972,6 +4186,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         }
                     }
                     generatedTimetableData = newGen;
+                    generationIssuesData = {};
                     saveDatabaseToCloud();
                     renderClassStatusTable();
                     showCustomAlert('Semua jadual selain slot yang dikunci telah dikosongkan.');
