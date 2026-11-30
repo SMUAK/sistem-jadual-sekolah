@@ -4542,18 +4542,20 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             updateGenerationNotificationButton();
             return { success: failedClasses.length === 0, successfulClasses, failedClasses };
         }
-        async function afzRunGenerationGlobally(classesToProcess, maxAttempts = 20) {
+        async function afzRunGenerationGlobally(classesToProcess, resetMode, maxAttempts = 20) {
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
             const expectedSlots = timeSlotsData.filter(slot => slot.type === 'Waktu belajar').length * days.length;
             const totalPossibleSlots = classesToProcess.length * expectedSlots;
             const originalSchedule = JSON.parse(JSON.stringify(generatedTimetableData || {}));
             const baselineSchedule = JSON.parse(JSON.stringify(originalSchedule));
-            classesToProcess.forEach(classRecord => {
-                baselineSchedule[classRecord.name] = {};
-                Object.entries(lockedSlotsData[classRecord.name] || {}).forEach(([day, slots]) => {
-                    baselineSchedule[classRecord.name][day] = Object.assign({}, slots);
+            if(resetMode) {
+                classesToProcess.forEach(classRecord => {
+                    baselineSchedule[classRecord.name] = {};
+                    Object.entries(lockedSlotsData[classRecord.name] || {}).forEach(([day, slots]) => {
+                        baselineSchedule[classRecord.name][day] = Object.assign({}, slots);
+                    });
                 });
-            });
+            }
             const cloneSchedule = schedule => JSON.parse(JSON.stringify(schedule));
             const countClassSlots = (schedule, className) =>
                 Object.values(schedule[className] || {}).reduce((total, slots) => total + Object.keys(slots || {}).length, 0);
@@ -4580,7 +4582,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                             [attemptDays[swapIndex], attemptDays[index]];
                     }
                 }
-                const result = afzRunGeneration(attemptClasses, true, true, true, attemptDays);
+                const result = afzRunGeneration(attemptClasses, resetMode, true, true, attemptDays);
                 attempts = attempt + 1;
                 const details = String(result.message || '').split('\n').slice(1).filter(Boolean);
                 const placementFailure = !result.success &&
@@ -4684,7 +4686,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     let modRadio = document.querySelector('input[name="auto-mode"]:checked');
                     let resetMode = modRadio && modRadio.value === 'reset';
                     const result = targetClass === 'Semua'
-                        ? await afzRunGenerationGlobally(classesToProcess)
+                        ? await afzRunGenerationGlobally(classesToProcess, resetMode)
                         : afzRunGenerationPerClass(classesToProcess, resetMode);
                     const savedToCloud = await saveDatabaseToCloud();
                     if(bar) bar.style.width = '100%';
@@ -4712,8 +4714,11 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 }, 200);
             };
             if(targetClass === 'Semua') {
+                const resetMode = document.querySelector('input[name="auto-mode"]:checked')?.value === 'reset';
                 return showCustomConfirm(
-                    'Penjanaan semua kelas akan menyusun semula semua slot yang tidak dikunci. Slot yang dikunci akan dikekalkan. Teruskan?',
+                    resetMode
+                        ? 'Penjanaan semua kelas akan menyusun semula semua slot yang tidak dikunci. Slot yang dikunci akan dikekalkan. Teruskan?'
+                        : 'Penjanaan semua kelas akan mengisi slot kosong sahaja dan mengekalkan slot sedia ada serta slot yang dikunci. Teruskan?',
                     confirmed => { if(confirmed) beginGeneration(); }
                 );
             }
