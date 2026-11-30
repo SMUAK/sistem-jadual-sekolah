@@ -2717,7 +2717,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 title.textContent = 'Analisa Mengikut Guru';
                 content.innerHTML = renderGroupedAnalysisBoxes(
                     ['Bil', 'Guru', 'Mata Pelajaran', 'Kelas', 'Waktu', 'Jumlah'],
-                    buildTeacherAnalysisRows(lessons), 1, false, ['Mata Pelajaran']
+                    buildTeacherAnalysisRows(lessons), 1, false
                 ) + '<div class="mt-4 rounded-xl border border-[#0b1b3d] bg-slate-100 px-4 py-3 text-right text-sm font-bold text-[#0b1b3d]">' +
                     'Jumlah Keseluruhan masa: ' + lessons.length + ' waktu</div>';
                 return;
