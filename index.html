@@ -2263,7 +2263,13 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         schoolInfoSettings = cloudData.schoolInfoSettings;
                     }
                     updateHeaderSchoolInfoDisplay();
-                    syncGMPAllocationsToGuruData();
+                    const migratedGMPAllocations = syncGMPAllocationsToGuruData();
+                    if(migratedGMPAllocations) {
+                        const savedMigration = await saveDatabaseToCloud();
+                        if(!savedMigration) {
+                            console.error('Rekod agihan lama berjaya dibersihkan secara tempatan tetapi gagal disimpan ke awan.');
+                        }
+                    }
                 } else {
                     const localDatabase = safeParse('school_database', null);
                     const hasLocalRecords = localDatabase && Object.keys(localDatabase).some(key =>
@@ -2383,7 +2389,48 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 teacher.category = remainingSegments.length ? remainingSegments.join(' | ') : 'Tiada Opsyen Dipilih';
             });
         }
+        function normalizeGMPSubjectIdentifier(value) {
+            const normalize = item => String(item || '').trim().toLocaleLowerCase('ms-MY');
+            const subjects = databaseRecords.subjek || [];
+            const findSubject = identifier => subjects.find(subject =>
+                normalize(subject.code) === normalize(identifier) ||
+                normalize(subject.name) === normalize(identifier)
+            );
+            const identifier = String(value || '').trim();
+            let subject = findSubject(identifier);
+            if(!subject) {
+                const legacyMatch = identifier.match(/^(.*?)\s+\(\d+\s*Masa\)$/i);
+                if(legacyMatch) subject = findSubject(legacyMatch[1]);
+            }
+            return subject && subject.code ? String(subject.code).trim() : identifier;
+        }
+        function removeLegacyGMPAllocationKeys() {
+            const normalize = value => String(value || '').trim().toLocaleLowerCase('ms-MY');
+            const allocationKeys = Object.keys(gmpAllocations);
+            let changed = false;
+            allocationKeys.forEach(key => {
+                const separatorIndex = key.lastIndexOf('_');
+                if(separatorIndex < 0) return;
+                const subjectIdentifier = key.slice(separatorIndex + 1).trim();
+                const legacyMatch = subjectIdentifier.match(/^(.*?)\s+\(\d+\s*Masa\)$/i);
+                if(!legacyMatch) return;
+                const subject = (databaseRecords.subjek || []).find(item =>
+                    normalize(item.code) === normalize(legacyMatch[1]) ||
+                    normalize(item.name) === normalize(legacyMatch[1])
+                );
+                if(!subject || !subject.code) return;
+                const canonicalKey = `${key.slice(0, separatorIndex)}_${String(subject.code).trim()}`;
+                const existingCanonicalKey = Object.keys(gmpAllocations).find(existingKey =>
+                    normalize(existingKey) === normalize(canonicalKey)
+                );
+                if(!existingCanonicalKey) gmpAllocations[canonicalKey] = gmpAllocations[key];
+                delete gmpAllocations[key];
+                changed = true;
+            });
+            return changed;
+        }
         function syncGMPAllocationsToGuruData() {
+            const migratedLegacyKeys = removeLegacyGMPAllocationKeys();
             (databaseRecords.guru || []).forEach(teacher => {
                 if(!teacher.category || teacher.category === 'Tiada Opsyen Dipilih') return;
                 String(teacher.category).split(' | ').forEach(segment => {
@@ -2392,7 +2439,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     let kelas = match[1].trim();
                     match[2].split(', ').forEach(detail => {
                         let subjectMatch = detail.match(/^(.*?)\s*\(\d+\s*Masa\)$/);
-                        let subjectCode = (subjectMatch ? subjectMatch[1] : detail).trim();
+                        let subjectCode = normalizeGMPSubjectIdentifier((subjectMatch ? subjectMatch[1] : detail).trim());
                         let key = `${kelas}_${subjectCode}`;
                         if(kelas && subjectCode && !gmpAllocations[key]) {
                             gmpAllocations[key] = teacher.code || teacher.name;
@@ -2448,7 +2495,11 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             databaseRecords.guru = newGuruRecords;
             if(typeof localStorage !== 'undefined') {
                 localStorage.setItem('school_gmp_allocations', JSON.stringify(gmpAllocations));
+                if(migratedLegacyKeys) {
+                    localStorage.setItem('school_database', JSON.stringify(databaseRecords));
+                }
             }
+            return migratedLegacyKeys;
         }
         async function saveDatabaseToCloud() {
             syncGMPAllocationsToGuruData();
