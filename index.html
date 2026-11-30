@@ -1507,6 +1507,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 <input type="text" id="custom-modal-input" class="w-full px-3 py-2 border rounded-xl text-xs bg-slate-50">
             </div>
             <div class="flex justify-end space-x-2 pt-3 border-t">
+                <span id="custom-modal-brand" class="hidden mr-auto self-center text-[9px] text-slate-400">aFz Jadual Waktu &amp; Guru Ganti</span>
                 <button id="custom-modal-btn-cancel" onclick="closeCustomModal(false)" class="px-4 py-2 border rounded-xl text-xs font-semibold hover:bg-slate-50 transition">Batal</button>
                 <button id="custom-modal-btn-ok" onclick="closeCustomModal(true)" class="px-5 py-2 bg-[#0b1b3d] hover:bg-[#132d60] text-white rounded-xl text-xs font-semibold shadow transition">Teruskan</button>
             </div>
@@ -1825,6 +1826,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             let inputEl = document.getElementById('custom-modal-input');
             let selectEl = document.getElementById('custom-modal-select');
             let btnOk = document.getElementById('custom-modal-btn-ok');
+            let brandEl = document.getElementById('custom-modal-brand');
             
             if(titleEl) titleEl.innerText = "Pengesahan Sistem";
             if(msgEl) msgEl.innerText = message;
@@ -1832,6 +1834,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             if(inputEl) inputEl.classList.add('hidden');
             if(selectEl) selectEl.classList.add('hidden');
             if(btnOk) btnOk.innerText = "Teruskan";
+            if(brandEl) brandEl.classList.add('hidden');
             
             customModalCallback = callback;
             if(modal) modal.classList.remove('hidden');
@@ -1844,11 +1847,13 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             let inputEl = document.getElementById('custom-modal-input');
             let selectEl = document.getElementById('custom-modal-select');
             let btnOk = document.getElementById('custom-modal-btn-ok');
+            let brandEl = document.getElementById('custom-modal-brand');
             
             if(titleEl) titleEl.innerText = "Maklumat Masukan";
             if(msgEl) msgEl.innerText = message;
             if(inputContainer) inputContainer.classList.remove('hidden');
             if(btnOk) btnOk.innerText = "Simpan";
+            if(brandEl) brandEl.classList.add('hidden');
             
             if(optionsList && optionsList.length > 0) {
                 if(selectEl) {
@@ -1879,12 +1884,14 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             let inputContainer = document.getElementById('custom-modal-input-container');
             let btnOk = document.getElementById('custom-modal-btn-ok');
             let btnCancel = document.getElementById('custom-modal-btn-cancel');
+            let brandEl = document.getElementById('custom-modal-brand');
             
             if(titleEl) titleEl.innerText = "Notifikasi Sistem";
             if(msgEl) msgEl.innerText = message;
             if(inputContainer) inputContainer.classList.add('hidden');
             if(btnOk) btnOk.innerText = "Tutup";
             if(btnCancel) btnCancel.classList.add('hidden');
+            if(brandEl) brandEl.classList.remove('hidden');
             
             customModalCallback = (res) => { if(btnCancel) btnCancel.classList.remove('hidden'); };
             if(modal) modal.classList.remove('hidden');
