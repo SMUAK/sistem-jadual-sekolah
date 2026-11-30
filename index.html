@@ -2098,6 +2098,12 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         function getAgihanWaktuForClassSubject(className, subjectCode) {
             return getAgihanWaktuKomposisiForClassSubject(className, subjectCode).total;
         }
+        function getJumlahHisahGuru(category) {
+            const matches = String(category || '').matchAll(/\((\d+)\s*Masa\)/gi);
+            let total = 0;
+            for(const match of matches) total += Number(match[1]);
+            return total;
+        }
         function removeGMPAssignmentFromTeacherCategories(className, subjectCode) {
             const normalize = value => String(value || '').trim().toLocaleLowerCase('ms-MY');
             const subject = (databaseRecords.subjek || []).find(item => normalize(item.code) === normalize(subjectCode));
@@ -4583,12 +4589,13 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         <th class="border border-slate-300 p-2.5 text-left pl-4">Nama Guru</th>
                         <th class="border border-slate-300 p-2.5 w-36">Kod / Singkatan</th>
                         <th class="border border-slate-300 p-2.5 w-56">Tingkatan & Subjek Diajar</th>
+                        <th class="border border-slate-300 p-2.5 w-28">Jumlah Hisah</th>
                         <th class="border border-slate-300 p-2.5 w-32">Tindakan</th>
                     `;
                 }
                 let records = [...(databaseRecords['guru'] || [])].sort((a, b) => a.name.localeCompare(b.name, 'ms', { sensitivity: 'base' }));
                 if(totalCountEl) totalCountEl.innerText = records.length;
-                if(records.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-slate-400 italic">Tiada rekod agihan guru.</td></tr>`; return; }
+                if(records.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-slate-400 italic">Tiada rekod agihan guru.</td></tr>`; return; }
                 records.forEach((item, index) => {
                     tbody.innerHTML += `
                         <tr class="border-b border-slate-200 hover:bg-slate-50 transition">
@@ -4596,6 +4603,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                             <td class="border border-slate-300 p-2.5 text-left pl-4 font-bold text-[#0b1b3d]">${item.name}</td>
                             <td class="border border-slate-300 p-2.5 font-semibold text-slate-700">${item.code}</td>
                             <td class="border border-slate-300 p-2.5 text-slate-600 text-left pl-3">${item.category}</td>
+                            <td class="border border-slate-300 p-2.5 font-bold text-[#0b1b3d] text-center">${getJumlahHisahGuru(item.category)} Masa</td>
                             <td class="border border-slate-300 p-2.5">
                                 <div class="flex justify-center space-x-1.5">
                                     <button onclick="editRecordByName('${item.name}')" class="p-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow" title="Kemaskini">✏️</button>
