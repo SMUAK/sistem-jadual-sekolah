@@ -218,10 +218,19 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
     body.afz-analysis-printing #tab-analisa_jadual .analysis-controls,
     body.afz-analysis-printing #tab-analisa_jadual .analysis-tabs { display: none !important; }
     body.afz-analysis-printing #analysis-report-content { overflow: visible !important; }
+    body.afz-analysis-printing #analysis-report-title.analysis-grouped-width,
+    body.afz-analysis-printing #analysis-report-content.analysis-grouped-width { max-width: none; margin-left: 0; margin-right: 0; }
     body.afz-analysis-printing #analysis-report-content table { width: 100%; border-collapse: collapse; }
     body.afz-analysis-printing #analysis-report-content th,
     body.afz-analysis-printing #analysis-report-content td { border: 1px solid #475569; padding: 5px; font-size: 9pt; }
     body.afz-analysis-printing #analysis-report-content .analysis-group-box { break-inside: avoid; page-break-inside: avoid; margin-bottom: 8px; }
+}
+#analysis-report-title.analysis-grouped-width,
+#analysis-report-content.analysis-grouped-width {
+    width: 100%;
+    max-width: 800px;
+    margin-left: auto;
+    margin-right: auto;
 }
         header.glass-header {
             background: linear-gradient(120deg, #0b1b3d 0%, #112950 55%, #0b1b3d 100%);
@@ -2594,7 +2603,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             });
             return '<table class="w-full border-collapse border border-slate-300 text-xs">' + head + '<tbody>' + body + '</tbody></table>';
         }
-        function renderGroupedAnalysisBoxes(headers, rows, groupHeaderIndex, includeMinutes) {
+        function renderGroupedAnalysisBoxes(headers, rows, groupHeaderIndex, includeMinutes, leftAlignedHeaders = []) {
             if(!rows.length) return renderAnalysisTable(headers, rows, groupHeaderIndex, includeMinutes);
             const groups = new Map();
             rows.forEach(row => {
@@ -2607,7 +2616,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             const detailHeaders = detailIndexes.map(index => headers[index]);
             const head = '<thead><tr class="bg-slate-100 text-slate-700">' +
                 detailHeaders.map(header =>
-                    '<th class="border border-slate-300 p-2 ' + (header === 'Guru' ? 'text-left pl-3' : 'text-center') + '">' +
+                    '<th class="border border-slate-300 p-2 ' + (leftAlignedHeaders.includes(header) ? 'text-left pl-3' : 'text-center') + '">' +
                     afzEsc(header) + '</th>'
                 ).join('') + '</tr></thead>';
             return Array.from(groups.entries()).map(([groupName, groupRows], index) => {
@@ -2625,9 +2634,9 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     return '<tr class="hover:bg-slate-50">' +
                         detailIndexes.map(columnIndex => {
                             const value = values[columnIndex];
-                            const alignment = headers[columnIndex] === 'Guru'
+                            const alignment = leftAlignedHeaders.includes(headers[columnIndex])
                                 ? 'text-left pl-3'
-                                : columnIndex === 2 ? 'text-left' : 'text-center';
+                                : 'text-center';
                             return '<td class="border border-slate-300 p-2 ' + alignment + '">' +
                                 afzEsc(value) + '</td>';
                         }).join('') + '</tr>';
@@ -2693,6 +2702,9 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             const message = document.getElementById('analysis-report-message');
             const content = document.getElementById('analysis-report-content');
             if(!title || !message || !content) return;
+            const groupedAnalysis = currentScheduleAnalysisTab === 'guru' || currentScheduleAnalysisTab === 'kelas';
+            title.classList.toggle('analysis-grouped-width', groupedAnalysis);
+            content.classList.toggle('analysis-grouped-width', groupedAnalysis);
             message.classList.add('hidden');
             message.textContent = '';
             const lessons = getScheduleAnalysisLessons();
@@ -2705,7 +2717,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 title.textContent = 'Analisa Mengikut Guru';
                 content.innerHTML = renderGroupedAnalysisBoxes(
                     ['Bil', 'Guru', 'Mata Pelajaran', 'Kelas', 'Waktu', 'Jumlah'],
-                    buildTeacherAnalysisRows(lessons), 1, false
+                    buildTeacherAnalysisRows(lessons), 1, false, ['Mata Pelajaran']
                 ) + '<div class="mt-4 rounded-xl border border-[#0b1b3d] bg-slate-100 px-4 py-3 text-right text-sm font-bold text-[#0b1b3d]">' +
                     'Jumlah Keseluruhan masa: ' + lessons.length + ' waktu</div>';
                 return;
@@ -2714,7 +2726,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 title.textContent = 'Analisa Mengikut Kelas';
                 content.innerHTML = renderGroupedAnalysisBoxes(
                     ['Bil', 'Kelas', 'Mata Pelajaran', 'Guru', 'Waktu', 'Minit', 'Jumlah'],
-                    buildGroupedAnalysisRows(lessons, 'className', 'teacher'), 1, true
+                    buildGroupedAnalysisRows(lessons, 'className', 'teacher'), 1, true, ['Guru']
                 );
                 return;
             }
