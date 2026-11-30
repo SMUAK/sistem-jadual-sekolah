@@ -2100,10 +2100,21 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             return getAgihanWaktuKomposisiForClassSubject(className, subjectCode).total;
         }
         function getJumlahHisahGuru(category) {
-            const matches = String(category || '').matchAll(/\((\d+)\s*Masa\)/gi);
-            let total = 0;
-            for(const match of matches) total += Number(match[1]);
-            return total;
+            const assignments = new Map();
+            const normalize = value => String(value || '').trim().toLocaleLowerCase('ms-MY');
+            String(category || '').split(' | ').forEach(segment => {
+                const groupMatch = segment.match(/^(.*?)\s*\[(.*?)\]$/);
+                if(!groupMatch) return;
+                const classKey = normalize(groupMatch[1]);
+                groupMatch[2].split(',').forEach(detail => {
+                    const subjectMatch = detail.trim().match(/^(.*?)\s*\((\d+)\s*Masa\)$/i);
+                    if(!subjectMatch) return;
+                    const key = classKey + '|' + normalize(subjectMatch[1]);
+                    const periods = Number(subjectMatch[2]);
+                    assignments.set(key, Math.max(assignments.get(key) || 0, periods));
+                });
+            });
+            return Array.from(assignments.values()).reduce((total, periods) => total + periods, 0);
         }
         function removeGMPAssignmentFromTeacherCategories(className, subjectCode) {
             const normalize = value => String(value || '').trim().toLocaleLowerCase('ms-MY');
@@ -4661,6 +4672,14 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         </tr>
                     `;
                 });
+                const totalHisah = records.reduce((total, item) => total + getJumlahHisahGuru(item.category), 0);
+                tbody.innerHTML += `
+                    <tr class="bg-slate-100 font-bold text-[#0b1b3d]">
+                        <td colspan="4" class="border border-slate-300 p-2.5 text-right">Jumlah Keseluruhan masa</td>
+                        <td class="border border-slate-300 p-2.5 text-center">${totalHisah} Masa</td>
+                        <td class="border border-slate-300 p-2.5"></td>
+                    </tr>
+                `;
                 return;
             }
             if(theadRow) {
