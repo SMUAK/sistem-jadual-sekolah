@@ -270,7 +270,8 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         break-inside: avoid;
         page-break-inside: avoid;
     }
-    body.afz-grand-timetable-printing .grand-timetable-print-approval-name { margin-top: 12px; font-weight: 700; }
+    body.afz-grand-timetable-printing .grand-timetable-print-brand { margin-bottom: 8px; }
+    body.afz-grand-timetable-printing .grand-timetable-print-approval-name { margin-top: 16px; font-weight: 700; }
     body.afz-grand-timetable-printing #grand-timetable-content,
     body.afz-grand-timetable-printing #grand-timetable-content > div { overflow: visible !important; }
     body.afz-grand-timetable-printing #grand-timetable-content table {
@@ -3440,7 +3441,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 printHeader.classList.remove('hidden');
             }
             if(printFooter) {
-                printFooter.innerHTML = '<div>aFz Jadual Waktu &amp; Guru Ganti</div>' +
+                printFooter.innerHTML = '<div class="grand-timetable-print-brand">aFz Jadual Waktu &amp; Guru Ganti</div>' +
                     '<div>Disahkan oleh,</div>' +
                     '<div class="grand-timetable-print-approval-name">' +
                     (principalName ? '(' + afzEsc(principalName.toLocaleUpperCase('ms-MY')) + ')' : '') +
