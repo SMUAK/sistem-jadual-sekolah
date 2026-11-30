@@ -645,6 +645,39 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             min-height: 0;
             max-height: none !important;
         }
+        body.afz-gmp-fullscreen #gmp-matrix-table {
+            width: 100% !important;
+            min-width: 0 !important;
+            table-layout: fixed !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table th,
+        body.afz-gmp-fullscreen #gmp-matrix-table td {
+            width: auto !important;
+            min-width: 0 !important;
+            padding: 1px !important;
+            line-height: 1.1;
+            white-space: normal !important;
+            word-break: normal;
+            overflow-wrap: break-word;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table th {
+            font-size: 9px !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table td {
+            font-size: clamp(8px, 0.6vw, 9px) !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table th:first-child,
+        body.afz-gmp-fullscreen #gmp-matrix-table td:first-child {
+            width: 108px !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table tbody td:not(:first-child),
+        body.afz-gmp-fullscreen #gmp-matrix-table tbody td:not(:first-child) > div,
+        body.afz-gmp-fullscreen #gmp-matrix-table tbody td:not(:first-child) span {
+            font-weight: 400 !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table tbody td:not(:first-child) span {
+            font-size: clamp(8px, 0.6vw, 9px) !important;
+        }
         #tab-utama > div:first-child {
             padding: 8px 0 4px;
             text-align: left;
@@ -1137,7 +1170,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                             <h3 class="font-bold text-[#0b1b3d]">Jadual Matriks Agihan Subjek / Kelas</h3>
                             <span class="text-[11px] text-slate-500">Klik kanan pada petak untuk menu</span>
                         </div>
-                        <table class="w-full border-collapse border border-slate-300 text-center text-xs">
+                        <table id="gmp-matrix-table" class="w-full border-collapse border border-slate-300 text-center text-xs">
                             <thead>
                                 <tr id="gmp-matrix-thead" class="bg-slate-100 text-slate-800 font-bold">
                                     <th class="border border-slate-300 p-2 min-w-[120px] text-left">Kelas/Program</th>
