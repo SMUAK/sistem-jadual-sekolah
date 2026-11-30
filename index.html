@@ -3405,10 +3405,21 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             });
             return blocks;
         }
+        function afzGetLockedSubjectCodesForClass(className) {
+            const subjectCodes = new Set();
+            Object.values(lockedSlotsData[className] || {}).forEach(daySlots => {
+                Object.values(daySlots || {}).forEach(slot => {
+                    if(slot && slot.subjectCode) subjectCodes.add(slot.subjectCode);
+                });
+            });
+            return subjectCodes;
+        }
         function afzValidateFixedSubjectBlocks(className, resetMode, days, learningSlots, addIssue) {
             const usedUnits = {};
             const usedDays = new Map();
+            const lockedSubjectCodes = afzGetLockedSubjectCodesForClass(className);
             afzCollectFixedSubjectBlocks(className, resetMode, days, learningSlots).forEach(block => {
+                if(lockedSubjectCodes.has(block.subjectCode)) return;
                 const unitType = block.length === 1 ? 'single' : block.length === 2 ? 'double' : block.length === 3 ? 'triple' : '';
                 const allocation = getAgihanWaktuKomposisiForClassSubject(className, block.subjectCode);
                 if(!unitType || !allocation[unitType]) {
@@ -3530,6 +3541,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             const targetClasses = new Set(classesToProcess.map(classRecord => classRecord.name));
             const remaining = {};
             const remainingUnits = {};
+            const lockedSubjectCodesByClass = new Map();
             if(resetMode) classesToProcess.forEach(classRecord => {
                 generatedTimetableData[classRecord.name] = {};
             });
@@ -3537,15 +3549,15 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 if(!generatedTimetableData[classRecord.name]) generatedTimetableData[classRecord.name] = {};
                 remaining[classRecord.name] = {};
                 remainingUnits[classRecord.name] = {};
+                const lockedSubjectCodes = afzGetLockedSubjectCodesForClass(classRecord.name);
+                lockedSubjectCodesByClass.set(classRecord.name, lockedSubjectCodes);
                 (databaseRecords.subjek || []).forEach(subject => {
                     const allocation = getAgihanWaktuKomposisiForClassSubject(classRecord.name, subject.code);
                     if(!allocation.total) return;
                     remaining[classRecord.name][subject.code] = allocation.total;
-                    remainingUnits[classRecord.name][subject.code] = {
-                        single: allocation.single,
-                        double: allocation.double,
-                        triple: allocation.triple
-                    };
+                    remainingUnits[classRecord.name][subject.code] = lockedSubjectCodes.has(subject.code)
+                        ? { single: allocation.total, double: 0, triple: 0 }
+                        : { single: allocation.single, double: allocation.double, triple: allocation.triple };
                 });
             });
             const settings = afzNormaliseGenerationSettings(generationSettings);
@@ -3614,6 +3626,10 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             });
             classesToProcess.forEach(classRecord => {
                 afzCollectFixedSubjectBlocks(classRecord.name, resetMode, days, learningSlots).forEach(block => {
+                    if(lockedSubjectCodesByClass.get(classRecord.name).has(block.subjectCode)) {
+                        remainingUnits[classRecord.name][block.subjectCode].single -= block.length;
+                        return;
+                    }
                     const unitType = block.length === 1 ? 'single' : block.length === 2 ? 'double' : 'triple';
                     remainingUnits[classRecord.name][block.subjectCode][unitType]--;
                 });
@@ -3724,6 +3740,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                                 const blocked = blockedByTeacher.get(key);
                                 const subjectDayKey = classSubjectDayKey(classRecord.name, period.day, option.subjectCode);
                                 const heavyCount = classHeavyDayCounts.get(`${classRecord.name}::${period.day}`) || 0;
+                                const hasLockedSubject = lockedSubjectCodesByClass.get(classRecord.name).has(option.subjectCode);
                                 const blockIndexes = [periodIndex];
                                 for(let offset = 1; offset < option.blockSize; offset++) {
                                     const nextIndex = periodIndex + offset;
@@ -3743,7 +3760,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                                     ) &&
                                     (teacherDayCounts.get(teacherDayKey(key, period.day)) || 0) + option.blockSize <= settings.maxTeacherDaily &&
                                     hasConsecutiveCapacity(key, blockIndexes) &&
-                                    (classSubjectDayCounts.get(subjectDayKey) || 0) === 0 &&
+                                    (hasLockedSubject || (classSubjectDayCounts.get(subjectDayKey) || 0) === 0) &&
                                     (classSubjectDayCounts.get(subjectDayKey) || 0) + option.blockSize <= settings.maxSubjectDaily &&
                                     (!heavySubjectCodes.has(String(option.subjectCode)) || heavyCount + option.blockSize <= settings.maxHeavyDaily);
                             });
