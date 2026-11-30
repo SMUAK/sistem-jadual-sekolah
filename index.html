@@ -221,6 +221,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
     body.afz-analysis-printing #analysis-report-content table { width: 100%; border-collapse: collapse; }
     body.afz-analysis-printing #analysis-report-content th,
     body.afz-analysis-printing #analysis-report-content td { border: 1px solid #475569; padding: 5px; font-size: 9pt; }
+    body.afz-analysis-printing #analysis-report-content .analysis-group-box { break-inside: avoid; page-break-inside: avoid; margin-bottom: 8px; }
 }
         header.glass-header {
             background: linear-gradient(120deg, #0b1b3d 0%, #112950 55%, #0b1b3d 100%);
@@ -2582,6 +2583,53 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             });
             return '<table class="w-full border-collapse border border-slate-300 text-xs">' + head + '<tbody>' + body + '</tbody></table>';
         }
+        function renderGroupedAnalysisBoxes(headers, rows, groupHeaderIndex, includeMinutes) {
+            if(!rows.length) return renderAnalysisTable(headers, rows, groupHeaderIndex, includeMinutes);
+            const groups = new Map();
+            rows.forEach(row => {
+                if(!groups.has(row.group)) groups.set(row.group, []);
+                groups.get(row.group).push(row);
+            });
+            const detailIndexes = headers
+                .map((_, index) => index)
+                .filter(index => index !== 0 && index !== groupHeaderIndex && index !== headers.length - 1);
+            const detailHeaders = detailIndexes.map(index => headers[index]);
+            const head = '<thead><tr class="bg-slate-100 text-slate-700">' +
+                detailHeaders.map(header =>
+                    '<th class="border border-slate-300 p-2 ' + (header === 'Guru' ? 'text-left pl-3' : 'text-center') + '">' +
+                    afzEsc(header) + '</th>'
+                ).join('') + '</tr></thead>';
+            return Array.from(groups.entries()).map(([groupName, groupRows], index) => {
+                const totalPeriods = groupRows.reduce((total, row) => total + row.periods, 0);
+                const body = groupRows.map(row => {
+                    const values = [
+                        String(index + 1),
+                        groupName,
+                        row.subject,
+                        row.detail,
+                        String(row.periods)
+                    ];
+                    if(includeMinutes) values.push(String(row.minutes));
+                    values.push(String(totalPeriods));
+                    return '<tr class="hover:bg-slate-50">' +
+                        detailIndexes.map(columnIndex => {
+                            const value = values[columnIndex];
+                            const alignment = headers[columnIndex] === 'Guru'
+                                ? 'text-left pl-3'
+                                : columnIndex === 2 ? 'text-left' : 'text-center';
+                            return '<td class="border border-slate-300 p-2 ' + alignment + '">' +
+                                afzEsc(value) + '</td>';
+                        }).join('') + '</tr>';
+                }).join('');
+                return '<section class="analysis-group-box mb-4 overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm">' +
+                    '<div class="flex items-center justify-between gap-3 border-b bg-slate-50 px-3 py-2 text-xs">' +
+                    '<span class="font-bold text-[#0b1b3d]">' + (index + 1) + '. ' + afzEsc(groupName) + '</span>' +
+                    '<span class="font-semibold text-slate-700">Jumlah: ' + totalPeriods + ' waktu</span>' +
+                    '</div>' +
+                    '<table class="w-full border-collapse text-xs">' + head + '<tbody>' + body + '</tbody></table>' +
+                    '</section>';
+            }).join('');
+        }
         function renderReliefAnalysisTable() {
             const records = [];
             Object.keys(reliefAssignmentsData || {}).forEach(date => {
@@ -2644,7 +2692,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             }
             if(currentScheduleAnalysisTab === 'guru') {
                 title.textContent = 'Analisa Mengikut Guru';
-                content.innerHTML = renderAnalysisTable(
+                content.innerHTML = renderGroupedAnalysisBoxes(
                     ['Bil', 'Guru', 'Mata Pelajaran', 'Kelas', 'Waktu', 'Jumlah'],
                     buildTeacherAnalysisRows(lessons), 1, false
                 );
@@ -2652,7 +2700,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             }
             if(currentScheduleAnalysisTab === 'kelas') {
                 title.textContent = 'Analisa Mengikut Kelas';
-                content.innerHTML = renderAnalysisTable(
+                content.innerHTML = renderGroupedAnalysisBoxes(
                     ['Bil', 'Kelas', 'Mata Pelajaran', 'Guru', 'Waktu', 'Minit', 'Jumlah'],
                     buildGroupedAnalysisRows(lessons, 'className', 'teacher'), 1, true
                 );
