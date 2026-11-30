@@ -2065,18 +2065,18 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 String(key).trim().toUpperCase() === expectedKey
             ) || expectedKey;
         }
-        function getAgihanWaktuForClassSubject(className, subjectCode) {
+        function getAgihanWaktuKomposisiForClassSubject(className, subjectCode) {
             let tingkatanKey = getAgihanTingkatanKeyForClass(className);
             let allocation = tingkatanKey && agihanWaktuData[tingkatanKey]
                 ? agihanWaktuData[tingkatanKey][subjectCode]
                 : null;
-            if(!tingkatanKey) return 0;
-            if(!allocation) return 0;
-            return Math.max(0,
-                (parseInt(allocation.single, 10) || 0) +
-                (parseInt(allocation.double, 10) || 0) * 2 +
-                (parseInt(allocation.triple, 10) || 0) * 3
-            );
+            const single = Math.max(0, parseInt(allocation && allocation.single, 10) || 0);
+            const double = Math.max(0, parseInt(allocation && allocation.double, 10) || 0);
+            const triple = Math.max(0, parseInt(allocation && allocation.triple, 10) || 0);
+            return { single, double, triple, total: single + double * 2 + triple * 3 };
+        }
+        function getAgihanWaktuForClassSubject(className, subjectCode) {
+            return getAgihanWaktuKomposisiForClassSubject(className, subjectCode).total;
         }
         function removeGMPAssignmentFromTeacherCategories(className, subjectCode) {
             const normalize = value => String(value || '').trim().toLocaleLowerCase('ms-MY');
@@ -3374,10 +3374,59 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             let subjects = databaseRecords.subjek || [];
             let pool = [];
             subjects.forEach(sub => {
-                let count = getAgihanWaktuForClassSubject(className, sub.code);
+                let count = getAgihanWaktuKomposisiForClassSubject(className, sub.code).total;
                 for(let i = 0; i < count; i++) pool.push(sub);
             });
             return pool;
+        }
+        function afzCollectFixedSubjectBlocks(className, resetMode, days, learningSlots) {
+            const blocks = [];
+            const timeIndexes = learningSlots.map(slot => timeSlotsData.indexOf(slot));
+            days.forEach(day => {
+                let currentBlock = null;
+                learningSlots.forEach((slot, index) => {
+                    const locked = lockedSlotsData[className] && lockedSlotsData[className][day]
+                        ? lockedSlotsData[className][day][slot.label] : null;
+                    const current = !resetMode && generatedTimetableData[className] &&
+                        generatedTimetableData[className][day]
+                        ? generatedTimetableData[className][day][slot.label] : null;
+                    const fixed = locked || current;
+                    const subjectCode = fixed && fixed.subjectCode;
+                    const isAdjacent = currentBlock && index > 0 &&
+                        timeIndexes[index] === timeIndexes[index - 1] + 1;
+                    if(!subjectCode || !currentBlock || currentBlock.subjectCode !== subjectCode || !isAdjacent) {
+                        if(currentBlock) blocks.push(currentBlock);
+                        currentBlock = subjectCode ? { day, subjectCode, length: 1 } : null;
+                    } else {
+                        currentBlock.length++;
+                    }
+                });
+                if(currentBlock) blocks.push(currentBlock);
+            });
+            return blocks;
+        }
+        function afzValidateFixedSubjectBlocks(className, resetMode, days, learningSlots, addIssue) {
+            const usedUnits = {};
+            const usedDays = new Map();
+            afzCollectFixedSubjectBlocks(className, resetMode, days, learningSlots).forEach(block => {
+                const unitType = block.length === 1 ? 'single' : block.length === 2 ? 'double' : block.length === 3 ? 'triple' : '';
+                const allocation = getAgihanWaktuKomposisiForClassSubject(className, block.subjectCode);
+                if(!unitType || !allocation[unitType]) {
+                    addIssue(`${className}, ${block.day}: slot sedia ada/kunci bagi ${block.subjectCode} tidak sepadan dengan blok agihan Tunggal, Berganda atau Tiga Waktu; pilih Reset atau betulkan slot berkunci.`);
+                    return;
+                }
+                const subjectUnits = usedUnits[block.subjectCode] || (usedUnits[block.subjectCode] = { single: 0, double: 0, triple: 0 });
+                subjectUnits[unitType]++;
+                if(subjectUnits[unitType] > allocation[unitType]) {
+                    addIssue(`${className}, ${block.day}: bilangan blok ${unitType} bagi ${block.subjectCode} melebihi agihan; pilih Reset atau betulkan slot berkunci.`);
+                }
+                const subjectDays = usedDays.get(block.subjectCode) || new Set();
+                if(subjectDays.has(block.day)) {
+                    addIssue(`${className}, ${block.day}: blok ${block.subjectCode} perlu diagihkan pada hari berbeza.`);
+                }
+                subjectDays.add(block.day);
+                usedDays.set(block.subjectCode, subjectDays);
+            });
         }
         function afzValidateGeneration(classesToProcess, resetMode) {
             const issues = [];
@@ -3436,6 +3485,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         }
                     });
                 });
+                afzValidateFixedSubjectBlocks(className, resetMode, days, learningSlots, addIssue);
             });
             const targetClasses = new Set(classesToProcess.map(classRecord => classRecord.name));
             const classNames = new Set([
@@ -3479,14 +3529,23 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             const periods = days.flatMap(day => learningSlots.map(slot => ({ day, slot })));
             const targetClasses = new Set(classesToProcess.map(classRecord => classRecord.name));
             const remaining = {};
+            const remainingUnits = {};
             if(resetMode) classesToProcess.forEach(classRecord => {
                 generatedTimetableData[classRecord.name] = {};
             });
             classesToProcess.forEach(classRecord => {
                 if(!generatedTimetableData[classRecord.name]) generatedTimetableData[classRecord.name] = {};
                 remaining[classRecord.name] = {};
-                afzClassSubjectPool(classRecord.name).forEach(subject => {
-                    remaining[classRecord.name][subject.code] = (remaining[classRecord.name][subject.code] || 0) + 1;
+                remainingUnits[classRecord.name] = {};
+                (databaseRecords.subjek || []).forEach(subject => {
+                    const allocation = getAgihanWaktuKomposisiForClassSubject(classRecord.name, subject.code);
+                    if(!allocation.total) return;
+                    remaining[classRecord.name][subject.code] = allocation.total;
+                    remainingUnits[classRecord.name][subject.code] = {
+                        single: allocation.single,
+                        double: allocation.double,
+                        triple: allocation.triple
+                    };
                 });
             });
             const settings = afzNormaliseGenerationSettings(generationSettings);
@@ -3553,6 +3612,12 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     }
                 });
             });
+            classesToProcess.forEach(classRecord => {
+                afzCollectFixedSubjectBlocks(classRecord.name, resetMode, days, learningSlots).forEach(block => {
+                    const unitType = block.length === 1 ? 'single' : block.length === 2 ? 'double' : 'triple';
+                    remainingUnits[classRecord.name][block.subjectCode][unitType]--;
+                });
+            });
             teacherDayCounts.forEach((count, key) => {
                 if(count > settings.maxTeacherDaily) {
                     const [teacher, day] = key.split('::');
@@ -3601,19 +3666,19 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     remainingDemand.set(key, (remainingDemand.get(key) || 0) + count);
                 });
             });
-            const futureAvailability = new Map();
-            teacherNames.forEach((name, key) => {
-                const available = Array(periods.length + 1).fill(0);
-                const blocked = blockedByTeacher.get(key);
-                for(let index = periods.length - 1; index >= 0; index--) {
-                    available[index] = available[index + 1] + (!blocked[index] && !fixedBusy[index].has(key) ? 1 : 0);
+            const plannedBusy = fixedBusy.map(slots => new Set(slots));
+            const countFutureAvailability = (teacher, startIndex) => {
+                const blocked = blockedByTeacher.get(teacher) || [];
+                let available = 0;
+                for(let index = startIndex; index < periods.length; index++) {
+                    if(!blocked[index] && !plannedBusy[index].has(teacher)) available++;
                 }
-                futureAvailability.set(key, available);
-            });
+                return available;
+            };
             const failures = [];
-            const hasConsecutiveCapacity = (teacher, candidatePeriodIndex) => {
+            const hasConsecutiveCapacity = (teacher, candidatePeriodIndexes) => {
                 const assignedPeriods = teacherPeriodAssignments.get(teacher) || new Set();
-                const sortedPeriods = [...assignedPeriods, candidatePeriodIndex].sort((a, b) => a - b);
+                const sortedPeriods = [...new Set([...assignedPeriods, ...candidatePeriodIndexes])].sort((a, b) => a - b);
                 let streak = 0;
                 let previousDay = '';
                 let previousSlotIndex = -2;
@@ -3629,7 +3694,6 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             };
             for(let periodIndex = 0; periodIndex < periods.length; periodIndex++) {
                 const period = periods[periodIndex];
-                const busy = new Set(fixedBusy[periodIndex]);
                 const pending = classesToProcess.filter(classRecord =>
                     !(generatedTimetableData[classRecord.name][period.day] &&
                         generatedTimetableData[classRecord.name][period.day][period.slot.label])
@@ -3637,8 +3701,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 const solvePeriod = remainingClasses => {
                     if(remainingClasses.length === 0) {
                         for(const [key, count] of remainingDemand) {
-                            const available = futureAvailability.get(key);
-                            if(count > (available ? available[periodIndex + 1] : 0)) return false;
+                            if(count > countFutureAvailability(key, periodIndex + 1)) return false;
                         }
                         return true;
                     }
@@ -3647,28 +3710,48 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     let bestSlack = Infinity;
                     for(let index = 0; index < remainingClasses.length; index++) {
                         const classRecord = remainingClasses[index];
-                        const options = Object.entries(remaining[classRecord.name])
-                            .filter(([, count]) => count > 0)
-                            .map(([subjectCode]) => ({
-                                subjectCode,
-                                teacherName: afzTeacherNameFromCode(gmpAllocations[`${classRecord.name}_${subjectCode}`])
-                            }))
+                        const options = Object.entries(remainingUnits[classRecord.name])
+                            .flatMap(([subjectCode, units]) => Object.entries(units)
+                                .filter(([, count]) => count > 0)
+                                .map(([unitType]) => ({
+                                    subjectCode,
+                                    unitType,
+                                    blockSize: unitType === 'single' ? 1 : unitType === 'double' ? 2 : 3,
+                                    teacherName: afzTeacherNameFromCode(gmpAllocations[`${classRecord.name}_${subjectCode}`])
+                                })))
                             .filter(option => {
                                 const key = teacherKey(option.teacherName);
                                 const blocked = blockedByTeacher.get(key);
                                 const subjectDayKey = classSubjectDayKey(classRecord.name, period.day, option.subjectCode);
                                 const heavyCount = classHeavyDayCounts.get(`${classRecord.name}::${period.day}`) || 0;
-                                return option.teacherName && blocked && !blocked[periodIndex] && !busy.has(key) &&
-                                    (teacherDayCounts.get(teacherDayKey(key, period.day)) || 0) < settings.maxTeacherDaily &&
-                                    hasConsecutiveCapacity(key, periodIndex) &&
-                                    (classSubjectDayCounts.get(subjectDayKey) || 0) < settings.maxSubjectDaily &&
-                                    (!heavySubjectCodes.has(String(option.subjectCode)) || heavyCount < settings.maxHeavyDaily);
+                                const blockIndexes = [periodIndex];
+                                for(let offset = 1; offset < option.blockSize; offset++) {
+                                    const nextIndex = periodIndex + offset;
+                                    if(!periods[nextIndex] || periods[nextIndex].day !== period.day ||
+                                        periodSlotIndexes[nextIndex] !== periodSlotIndexes[nextIndex - 1] + 1) {
+                                        return false;
+                                    }
+                                    blockIndexes.push(nextIndex);
+                                }
+                                option.periodIndexes = blockIndexes;
+                                return option.teacherName && blocked &&
+                                    blockIndexes.every(blockIndex =>
+                                        !blocked[blockIndex] &&
+                                        !plannedBusy[blockIndex].has(key) &&
+                                        !(generatedTimetableData[classRecord.name][periods[blockIndex].day] &&
+                                            generatedTimetableData[classRecord.name][periods[blockIndex].day][periods[blockIndex].slot.label])
+                                    ) &&
+                                    (teacherDayCounts.get(teacherDayKey(key, period.day)) || 0) + option.blockSize <= settings.maxTeacherDaily &&
+                                    hasConsecutiveCapacity(key, blockIndexes) &&
+                                    (classSubjectDayCounts.get(subjectDayKey) || 0) === 0 &&
+                                    (classSubjectDayCounts.get(subjectDayKey) || 0) + option.blockSize <= settings.maxSubjectDaily &&
+                                    (!heavySubjectCodes.has(String(option.subjectCode)) || heavyCount + option.blockSize <= settings.maxHeavyDaily);
                             });
                         const slackFor = option => {
                             const key = teacherKey(option.teacherName);
-                            const available = futureAvailability.get(key);
-                            return (available ? available[periodIndex + 1] : 0) -
-                                ((remainingDemand.get(key) || 0) - 1);
+                            const nextIndex = option.periodIndexes[option.periodIndexes.length - 1] + 1;
+                            return countFutureAvailability(key, nextIndex) -
+                                ((remainingDemand.get(key) || 0) - option.blockSize);
                         };
                         options.sort((a, b) => {
                             if(settings.balanceWeekly) {
@@ -3692,35 +3775,43 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     const nextClasses = remainingClasses.filter((_, index) => index !== bestIndex);
                     for(const option of bestOptions) {
                         const key = teacherKey(option.teacherName);
-                        remaining[classRecord.name][option.subjectCode]--;
-                        remainingDemand.set(key, (remainingDemand.get(key) || 0) - 1);
-                        busy.add(key);
-                        incrementCount(teacherDayCounts, teacherDayKey(key, period.day), 1);
-                        if(!teacherPeriodAssignments.has(key)) teacherPeriodAssignments.set(key, new Set());
-                        teacherPeriodAssignments.get(key).add(periodIndex);
-                        incrementCount(classSubjectDayCounts, classSubjectDayKey(classRecord.name, period.day, option.subjectCode), 1);
+                        remainingUnits[classRecord.name][option.subjectCode][option.unitType]--;
+                        remaining[classRecord.name][option.subjectCode] -= option.blockSize;
+                        remainingDemand.set(key, (remainingDemand.get(key) || 0) - option.blockSize);
+                        incrementCount(teacherDayCounts, teacherDayKey(key, period.day), option.blockSize);
+                        incrementCount(classSubjectDayCounts, classSubjectDayKey(classRecord.name, period.day, option.subjectCode), option.blockSize);
                         if(heavySubjectCodes.has(String(option.subjectCode))) {
-                            incrementCount(classHeavyDayCounts, `${classRecord.name}::${period.day}`, 1);
+                            incrementCount(classHeavyDayCounts, `${classRecord.name}::${period.day}`, option.blockSize);
                         }
-                        if(!generatedTimetableData[classRecord.name][period.day]) {
-                            generatedTimetableData[classRecord.name][period.day] = {};
-                        }
-                        generatedTimetableData[classRecord.name][period.day][period.slot.label] = {
-                            subjectCode: option.subjectCode,
-                            teacherName: option.teacherName
-                        };
+                        option.periodIndexes.forEach(blockIndex => {
+                            plannedBusy[blockIndex].add(key);
+                            if(!teacherPeriodAssignments.has(key)) teacherPeriodAssignments.set(key, new Set());
+                            teacherPeriodAssignments.get(key).add(blockIndex);
+                            const blockPeriod = periods[blockIndex];
+                            if(!generatedTimetableData[classRecord.name][blockPeriod.day]) {
+                                generatedTimetableData[classRecord.name][blockPeriod.day] = {};
+                            }
+                            generatedTimetableData[classRecord.name][blockPeriod.day][blockPeriod.slot.label] = {
+                                subjectCode: option.subjectCode,
+                                teacherName: option.teacherName
+                            };
+                        });
                         if(solvePeriod(nextClasses)) return true;
-                        delete generatedTimetableData[classRecord.name][period.day][period.slot.label];
-                        busy.delete(key);
-                        remainingDemand.set(key, (remainingDemand.get(key) || 0) + 1);
-                        incrementCount(teacherDayCounts, teacherDayKey(key, period.day), -1);
-                        teacherPeriodAssignments.get(key).delete(periodIndex);
+                        option.periodIndexes.forEach(blockIndex => {
+                            const blockPeriod = periods[blockIndex];
+                            delete generatedTimetableData[classRecord.name][blockPeriod.day][blockPeriod.slot.label];
+                            plannedBusy[blockIndex].delete(key);
+                            teacherPeriodAssignments.get(key).delete(blockIndex);
+                        });
                         if(teacherPeriodAssignments.get(key).size === 0) teacherPeriodAssignments.delete(key);
-                        incrementCount(classSubjectDayCounts, classSubjectDayKey(classRecord.name, period.day, option.subjectCode), -1);
+                        remainingDemand.set(key, (remainingDemand.get(key) || 0) + option.blockSize);
+                        incrementCount(teacherDayCounts, teacherDayKey(key, period.day), -option.blockSize);
+                        incrementCount(classSubjectDayCounts, classSubjectDayKey(classRecord.name, period.day, option.subjectCode), -option.blockSize);
                         if(heavySubjectCodes.has(String(option.subjectCode))) {
-                            incrementCount(classHeavyDayCounts, `${classRecord.name}::${period.day}`, -1);
+                            incrementCount(classHeavyDayCounts, `${classRecord.name}::${period.day}`, -option.blockSize);
                         }
-                        remaining[classRecord.name][option.subjectCode]++;
+                        remaining[classRecord.name][option.subjectCode] += option.blockSize;
+                        remainingUnits[classRecord.name][option.subjectCode][option.unitType]++;
                     }
                     return false;
                 };
