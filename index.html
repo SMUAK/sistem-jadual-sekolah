@@ -243,15 +243,34 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         box-shadow: none !important;
     }
     body.afz-grand-timetable-printing .grand-timetable-page-heading,
+    body.afz-grand-timetable-printing .grand-timetable-page-description,
     body.afz-grand-timetable-printing .grand-timetable-mode-controls,
     body.afz-grand-timetable-printing .grand-timetable-day-filter,
     body.afz-grand-timetable-printing .grand-timetable-print-button { display: none !important; }
+    body.afz-grand-timetable-printing #grand-timetable-print-school-header {
+        display: block !important;
+        margin-bottom: 12px;
+        text-align: center;
+        color: #000;
+    }
+    body.afz-grand-timetable-printing .grand-timetable-print-school-name { font-size: 14pt; font-weight: 800; }
+    body.afz-grand-timetable-printing .grand-timetable-print-school-address { font-size: 9pt; }
     body.afz-grand-timetable-printing #grand-timetable-title {
         margin-bottom: 8px;
         text-align: center;
         font-size: 12pt;
         color: #000;
     }
+    body.afz-grand-timetable-printing #grand-timetable-print-footer {
+        display: block !important;
+        margin-top: 9px;
+        color: #000;
+        font-size: 8pt;
+        line-height: 1.35;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    body.afz-grand-timetable-printing .grand-timetable-print-approval-name { margin-top: 12px; font-weight: 700; }
     body.afz-grand-timetable-printing #grand-timetable-content,
     body.afz-grand-timetable-printing #grand-timetable-content > div { overflow: visible !important; }
     body.afz-grand-timetable-printing #grand-timetable-content table {
@@ -1482,10 +1501,11 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         <!-- TAB: JADUAL AGUNG -->
         <section id="tab-jadual_agung" class="hidden space-y-6">
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                <div id="grand-timetable-print-school-header" class="hidden"></div>
                 <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-4">
                     <div>
                         <h2 class="grand-timetable-page-heading text-xl font-bold text-[#0b1b3d]">Jadual Agung</h2>
-                        <p class="text-xs text-slate-500 mt-1">Paparan jadual mingguan semua guru atau semua kelas.</p>
+                        <p class="grand-timetable-page-description text-xs text-slate-500 mt-1">Paparan jadual mingguan semua guru atau semua kelas.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <span class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">Minggu 1</span>
@@ -1502,6 +1522,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 </div>
                 <div id="grand-timetable-title" class="text-sm font-bold text-[#0b1b3d]">Jadual Agung Guru</div>
                 <div id="grand-timetable-content" class="overflow-x-auto"></div>
+                <div id="grand-timetable-print-footer" class="hidden"></div>
             </div>
         </section>
 
@@ -3406,6 +3427,26 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 '</tbody></table></div>';
         };
         window.printGrandTimetable = function() {
+            const printHeader = document.getElementById('grand-timetable-print-school-header');
+            const printFooter = document.getElementById('grand-timetable-print-footer');
+            let principalName = localStorage.getItem('afz_print_principal_name');
+            if(principalName === null) principalName = 'ASRI B MOHD ZAIN';
+            const schoolAddress = afzSchoolAddress();
+            if(printHeader) {
+                printHeader.innerHTML = '<div class="grand-timetable-print-school-name">' +
+                    afzEsc(afzSchoolName()) + '</div>' +
+                    (schoolAddress ? '<div class="grand-timetable-print-school-address">' +
+                        afzEsc(schoolAddress) + '</div>' : '');
+                printHeader.classList.remove('hidden');
+            }
+            if(printFooter) {
+                printFooter.innerHTML = '<div>aFz Jadual Waktu &amp; Guru Ganti</div>' +
+                    '<div>Disahkan oleh,</div>' +
+                    '<div class="grand-timetable-print-approval-name">' +
+                    (principalName ? '(' + afzEsc(principalName.toLocaleUpperCase('ms-MY')) + ')' : '') +
+                    '</div><div>Pengetua</div>';
+                printFooter.classList.remove('hidden');
+            }
             const printStyleId = 'grand-timetable-print-page';
             const oldStyle = document.getElementById(printStyleId);
             if(oldStyle) oldStyle.remove();
@@ -3417,6 +3458,14 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             const cleanup = function() {
                 document.body.classList.remove('afz-grand-timetable-printing');
                 printStyle.remove();
+                if(printHeader) {
+                    printHeader.classList.add('hidden');
+                    printHeader.innerHTML = '';
+                }
+                if(printFooter) {
+                    printFooter.classList.add('hidden');
+                    printFooter.innerHTML = '';
+                }
                 window.removeEventListener('afterprint', cleanup);
             };
             window.addEventListener('afterprint', cleanup);
