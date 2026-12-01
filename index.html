@@ -2465,6 +2465,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 if(!teacherMap[fullTeacherName][kelas]) teacherMap[fullTeacherName][kelas] = [];
                 
                 let masaCount = getAgihanWaktuForClassSubject(kelas, subCode);
+                if(masaCount <= 0) continue;
                 teacherMap[fullTeacherName][kelas].push(`${subCode} (${masaCount} Masa)`);
             }
             if(!databaseRecords.guru) databaseRecords.guru = [];
