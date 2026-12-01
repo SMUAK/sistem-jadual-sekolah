@@ -2406,20 +2406,35 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         }
         function removeLegacyGMPAllocationKeys() {
             const normalize = value => String(value || '').trim().toLocaleLowerCase('ms-MY');
+            const classes = databaseRecords.kelas || [];
+            const subjects = databaseRecords.subjek || [];
             const allocationKeys = Object.keys(gmpAllocations);
             let changed = false;
             allocationKeys.forEach(key => {
                 const separatorIndex = key.lastIndexOf('_');
-                if(separatorIndex < 0) return;
-                const subjectIdentifier = key.slice(separatorIndex + 1).trim();
-                const legacyMatch = subjectIdentifier.match(/^(.*?)\s+\(\d+\s*Masa\)$/i);
-                if(!legacyMatch) return;
-                const subject = (databaseRecords.subjek || []).find(item =>
-                    normalize(item.code) === normalize(legacyMatch[1]) ||
-                    normalize(item.name) === normalize(legacyMatch[1])
-                );
-                if(!subject || !subject.code) return;
-                const canonicalKey = `${key.slice(0, separatorIndex)}_${String(subject.code).trim()}`;
+                let canonicalKey = '';
+                if(separatorIndex < 0) {
+                    const matchingKeys = [];
+                    classes.forEach(classRecord => {
+                        subjects.forEach(subject => {
+                            if(subject.code && normalize(key) === normalize(classRecord.name) + normalize(subject.code)) {
+                                matchingKeys.push(`${classRecord.name}_${String(subject.code).trim()}`);
+                            }
+                        });
+                    });
+                    if(matchingKeys.length !== 1) return;
+                    canonicalKey = matchingKeys[0];
+                } else {
+                    const subjectIdentifier = key.slice(separatorIndex + 1).trim();
+                    const legacyMatch = subjectIdentifier.match(/^(.*?)\s+\(\d+\s*Masa\)$/i);
+                    if(!legacyMatch) return;
+                    const subject = subjects.find(item =>
+                        normalize(item.code) === normalize(legacyMatch[1]) ||
+                        normalize(item.name) === normalize(legacyMatch[1])
+                    );
+                    if(!subject || !subject.code) return;
+                    canonicalKey = `${key.slice(0, separatorIndex)}_${String(subject.code).trim()}`;
+                }
                 const existingCanonicalKey = Object.keys(gmpAllocations).find(existingKey =>
                     normalize(existingKey) === normalize(canonicalKey)
                 );
@@ -2431,6 +2446,9 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         }
         function syncGMPAllocationsToGuruData() {
             const migratedLegacyKeys = removeLegacyGMPAllocationKeys();
+            const normalize = value => String(value || '').trim().toLocaleLowerCase('ms-MY');
+            const classes = databaseRecords.kelas || [];
+            const subjects = databaseRecords.subjek || [];
             (databaseRecords.guru || []).forEach(teacher => {
                 if(!teacher.category || teacher.category === 'Tiada Opsyen Dipilih') return;
                 String(teacher.category).split(' | ').forEach(segment => {
@@ -2440,7 +2458,10 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     match[2].split(', ').forEach(detail => {
                         let subjectMatch = detail.match(/^(.*?)\s*\(\d+\s*Masa\)$/);
                         let subjectCode = normalizeGMPSubjectIdentifier((subjectMatch ? subjectMatch[1] : detail).trim());
-                        let key = `${kelas}_${subjectCode}`;
+                        const classRecord = classes.find(item => normalize(item.name) === normalize(kelas));
+                        const subject = subjects.find(item => normalize(item.code) === normalize(subjectCode));
+                        if(!classRecord || !subject) return;
+                        let key = `${classRecord.name}_${subject.code}`;
                         if(kelas && subjectCode && !gmpAllocations[key]) {
                             gmpAllocations[key] = teacher.code || teacher.name;
                         }
@@ -2457,6 +2478,11 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 let separatorIndex = key.lastIndexOf('_');
                 let kelas = separatorIndex >= 0 ? key.slice(0, separatorIndex) : key;
                 let subCode = separatorIndex >= 0 ? key.slice(separatorIndex + 1) : '';
+                const classRecord = classes.find(item => normalize(item.name) === normalize(kelas));
+                const subject = subjects.find(item => normalize(item.code) === normalize(subCode));
+                if(!classRecord || !subject) continue;
+                kelas = classRecord.name;
+                subCode = subject.code;
                 
                 let foundG = (databaseRecords.senarai_guru || []).find(g => g.code.toLowerCase() === tCode.toLowerCase() || g.name.toLowerCase().includes(tCode.toLowerCase()));
                 let fullTeacherName = foundG ? foundG.name : tCode;
