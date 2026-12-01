@@ -4542,18 +4542,30 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             updateGenerationNotificationButton();
             return { success: failedClasses.length === 0, successfulClasses, failedClasses };
         }
-        async function afzRunGenerationGlobally(classesToProcess, maxAttempts = 20) {
+        async function afzRunGenerationGlobally(classesToProcess, resetMode, maxAttempts = 20) {
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
             const expectedSlots = timeSlotsData.filter(slot => slot.type === 'Waktu belajar').length * days.length;
-            const totalPossibleSlots = classesToProcess.length * expectedSlots;
+            const allocationIssuesByClass = new Map();
+            const eligibleClasses = classesToProcess.filter(classRecord => {
+                const allocatedSlots = afzClassSubjectPool(classRecord.name).length;
+                if(allocatedSlots === expectedSlots) return true;
+                allocationIssuesByClass.set(classRecord.name, [
+                    `${classRecord.name}: agihan ${allocatedSlots} waktu, sepatutnya ${expectedSlots}.`,
+                    'Kelas ini tidak disertakan dalam cubaan global kerana agihan waktunya tidak sepadan.'
+                ]);
+                return false;
+            });
+            const totalPossibleSlots = eligibleClasses.length * expectedSlots;
             const originalSchedule = JSON.parse(JSON.stringify(generatedTimetableData || {}));
             const baselineSchedule = JSON.parse(JSON.stringify(originalSchedule));
-            classesToProcess.forEach(classRecord => {
-                baselineSchedule[classRecord.name] = {};
-                Object.entries(lockedSlotsData[classRecord.name] || {}).forEach(([day, slots]) => {
-                    baselineSchedule[classRecord.name][day] = Object.assign({}, slots);
+            if(resetMode) {
+                eligibleClasses.forEach(classRecord => {
+                    baselineSchedule[classRecord.name] = {};
+                    Object.entries(lockedSlotsData[classRecord.name] || {}).forEach(([day, slots]) => {
+                        baselineSchedule[classRecord.name][day] = Object.assign({}, slots);
+                    });
                 });
-            });
+            }
             const cloneSchedule = schedule => JSON.parse(JSON.stringify(schedule));
             const countClassSlots = (schedule, className) =>
                 Object.values(schedule[className] || {}).reduce((total, slots) => total + Object.keys(slots || {}).length, 0);
@@ -4562,9 +4574,9 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             let bestSuccessfulClasses = [];
             let bestScore = -1;
             let attempts = 0;
-            for(let attempt = 0; attempt < maxAttempts; attempt++) {
+            for(let attempt = 0; attempt < maxAttempts && eligibleClasses.length > 0; attempt++) {
                 generatedTimetableData = cloneSchedule(baselineSchedule);
-                const attemptClasses = classesToProcess.slice();
+                const attemptClasses = eligibleClasses.slice();
                 if(attempt > 0) {
                     for(let index = attemptClasses.length - 1; index > 0; index--) {
                         const swapIndex = Math.floor(Math.random() * (index + 1));
@@ -4580,21 +4592,21 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                             [attemptDays[swapIndex], attemptDays[index]];
                     }
                 }
-                const result = afzRunGeneration(attemptClasses, true, true, true, attemptDays);
+                const result = afzRunGeneration(attemptClasses, resetMode, true, true, attemptDays);
                 attempts = attempt + 1;
                 const details = String(result.message || '').split('\n').slice(1).filter(Boolean);
                 const placementFailure = !result.success &&
                     String(result.message || '').startsWith('Jadual kelas tidak lengkap; slot yang berjaya dijana dikekalkan:') &&
                     !details.some(detail => detail.includes('bertindih'));
-                const filledSlots = classesToProcess.reduce((total, classRecord) =>
+                const filledSlots = eligibleClasses.reduce((total, classRecord) =>
                     total + Math.min(expectedSlots, countClassSlots(generatedTimetableData, classRecord.name)), 0);
-                const completeClasses = classesToProcess
+                const completeClasses = eligibleClasses
                     .filter(classRecord => countClassSlots(generatedTimetableData, classRecord.name) >= expectedSlots)
                     .map(classRecord => classRecord.name);
                 const successfulClasses = result.success
                     ? completeClasses
                     : placementFailure ? completeClasses : [];
-                const failedClasses = classesToProcess
+                const failedClasses = eligibleClasses
                     .filter(classRecord => !successfulClasses.includes(classRecord.name))
                     .map(classRecord => {
                         const relatedDetails = details.filter(detail => detail.includes(classRecord.name));
@@ -4624,7 +4636,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     bestSuccessfulClasses = [];
                     break;
                 }
-                if(result.success && successfulClasses.length === classesToProcess.length) break;
+                if(result.success && successfulClasses.length === eligibleClasses.length) break;
                 if(attempt + 1 < maxAttempts) {
                     const progressBar = document.getElementById('progress-bar-fill');
                     const progressText = document.getElementById('progress-percent-text');
@@ -4637,7 +4649,9 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             }
             generatedTimetableData = bestSchedule;
             classesToProcess.forEach(classRecord => {
-                if(bestIssues[classRecord.name]) {
+                if(allocationIssuesByClass.has(classRecord.name)) {
+                    generationIssuesData[classRecord.name] = allocationIssuesByClass.get(classRecord.name);
+                } else if(bestIssues[classRecord.name]) {
                     generationIssuesData[classRecord.name] = [
                         ...bestIssues[classRecord.name],
                         `Belum lengkap selepas ${attempts} cubaan global; jadual terbaik dikekalkan.`
@@ -4648,10 +4662,12 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             });
             updateGenerationNotificationButton();
             const failedClasses = classesToProcess
-                .filter(classRecord => !bestSuccessfulClasses.includes(classRecord.name))
+                .filter(classRecord => allocationIssuesByClass.has(classRecord.name) ||
+                    !bestSuccessfulClasses.includes(classRecord.name))
                 .map(classRecord => ({
                     name: classRecord.name,
-                    messages: bestIssues[classRecord.name] || ['Jadual kelas belum dapat dijana sepenuhnya.']
+                    messages: allocationIssuesByClass.get(classRecord.name) ||
+                        bestIssues[classRecord.name] || ['Jadual kelas belum dapat dijana sepenuhnya.']
                 }));
             return {
                 success: failedClasses.length === 0,
@@ -4684,7 +4700,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     let modRadio = document.querySelector('input[name="auto-mode"]:checked');
                     let resetMode = modRadio && modRadio.value === 'reset';
                     const result = targetClass === 'Semua'
-                        ? await afzRunGenerationGlobally(classesToProcess)
+                        ? await afzRunGenerationGlobally(classesToProcess, resetMode)
                         : afzRunGenerationPerClass(classesToProcess, resetMode);
                     const savedToCloud = await saveDatabaseToCloud();
                     if(bar) bar.style.width = '100%';
@@ -4692,7 +4708,9 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     if(statusText) {
                         statusText.innerText = result.failedClasses.length
                             ? targetClass === 'Semua'
-                                ? `Selepas ${result.attempts} cubaan global: ${result.successfulClasses.length} kelas berjaya, ${result.failedClasses.length} belum lengkap. Klik Notifikasi Sistem untuk butiran.`
+                                ? result.attempts === 0
+                                    ? `Tiada cubaan global: agihan waktu tidak mencukupi bagi ${result.failedClasses.length} kelas. Klik Notifikasi Sistem untuk butiran.`
+                                    : `Selepas ${result.attempts} cubaan global: ${result.successfulClasses.length} kelas berjaya, ${result.failedClasses.length} belum lengkap. Klik Notifikasi Sistem untuk butiran.`
                                 : `Cubaan selesai: ${result.successfulClasses.length} kelas berjaya, ${result.failedClasses.length} belum lengkap. Klik Notifikasi Sistem untuk butiran.`
                             : savedToCloud ? 'Penjanaan selesai!' : 'Jadual dijana; simpanan awan gagal.';
                     }
@@ -4712,8 +4730,11 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 }, 200);
             };
             if(targetClass === 'Semua') {
+                const resetMode = document.querySelector('input[name="auto-mode"]:checked')?.value === 'reset';
                 return showCustomConfirm(
-                    'Penjanaan semua kelas akan menyusun semula semua slot yang tidak dikunci. Slot yang dikunci akan dikekalkan. Teruskan?',
+                    resetMode
+                        ? 'Penjanaan semua kelas akan menyusun semula semua slot yang tidak dikunci. Slot yang dikunci akan dikekalkan. Teruskan?'
+                        : 'Penjanaan semua kelas akan mengisi slot kosong sahaja dan mengekalkan slot sedia ada serta slot yang dikunci. Teruskan?',
                     confirmed => { if(confirmed) beginGeneration(); }
                 );
             }
