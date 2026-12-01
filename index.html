@@ -4470,24 +4470,19 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     break;
                 }
             }
-            const remainingByClass = {};
-            classesToProcess.forEach(classRecord => {
-                const remainingCount = Object.values(remaining[classRecord.name]).reduce((total, count) => total + count, 0);
-                remainingByClass[classRecord.name] = remainingCount;
-                if(remainingCount !== 0) {
-                    failures.push(`${classRecord.name}: agihan subjek berbaki ${remainingCount} waktu selepas penjadualan.`);
-                }
-            });
             if(failures.length) {
                 if(!keepPartialOnFailure) generatedTimetableData = previousSchedule;
                 return {
                     success: false,
                     message: keepPartialOnFailure
                         ? 'Jadual kelas tidak lengkap; slot yang berjaya dijana dikekalkan:\n' + failures.join('\n')
-                        : 'Jadual tidak lengkap dan perubahan dibatalkan:\n' + failures.join('\n'),
-                    remainingByClass
+                        : 'Jadual tidak lengkap dan perubahan dibatalkan:\n' + failures.join('\n')
                 };
             }
+            classesToProcess.forEach(classRecord => {
+                const remainingCount = Object.values(remaining[classRecord.name]).reduce((total, count) => total + count, 0);
+                if(remainingCount !== 0) failures.push(`${classRecord.name}: agihan subjek berbaki ${remainingCount} waktu selepas penjadualan.`);
+            });
             days.forEach(day => {
                 learningSlots.forEach(slot => {
                     const assigned = new Map();
@@ -4511,11 +4506,10 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     success: false,
                     message: keepPartialOnFailure
                         ? 'Jadual kelas tidak lengkap; slot yang berjaya dijana dikekalkan:\n' + [...new Set(failures)].slice(0, 8).join('\n')
-                        : 'Jadual tidak lengkap dan perubahan dibatalkan:\n' + [...new Set(failures)].slice(0, 8).join('\n'),
-                    remainingByClass
+                        : 'Jadual tidak lengkap dan perubahan dibatalkan:\n' + [...new Set(failures)].slice(0, 8).join('\n')
                 };
             }
-            return { success: true, remainingByClass };
+            return { success: true };
         }
         function afzRunGenerationPerClass(classesToProcess, resetMode) {
             if(resetMode) {
@@ -4602,33 +4596,26 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     !details.some(detail => detail.includes('bertindih'));
                 const filledSlots = classesToProcess.reduce((total, classRecord) =>
                     total + Math.min(expectedSlots, countClassSlots(generatedTimetableData, classRecord.name)), 0);
-                const classesWithAllAllocatedPeriods = result.remainingByClass
-                    ? classesToProcess
-                        .filter(classRecord => result.remainingByClass[classRecord.name] === 0)
-                        .map(classRecord => classRecord.name)
-                    : [];
+                const completeClasses = classesToProcess
+                    .filter(classRecord => countClassSlots(generatedTimetableData, classRecord.name) >= expectedSlots)
+                    .map(classRecord => classRecord.name);
                 const successfulClasses = result.success
-                    ? classesWithAllAllocatedPeriods
-                    : placementFailure ? classesWithAllAllocatedPeriods : [];
+                    ? completeClasses
+                    : placementFailure ? completeClasses : [];
                 const failedClasses = classesToProcess
                     .filter(classRecord => !successfulClasses.includes(classRecord.name))
                     .map(classRecord => {
                         const relatedDetails = details.filter(detail => detail.includes(classRecord.name));
-                        const remainingCount = result.remainingByClass
-                            ? result.remainingByClass[classRecord.name]
-                            : null;
                         const messages = relatedDetails.length
                             ? relatedDetails
-                            : remainingCount > 0
-                                ? [`${classRecord.name}: agihan subjek berbaki ${remainingCount} waktu selepas penjadualan.`]
-                                : details.length
-                                    ? details
-                                    : allocatedSlotsByClass.get(classRecord.name) < expectedSlots
-                                        ? [
-                                            `${classRecord.name}: agihan ${allocatedSlotsByClass.get(classRecord.name)} waktu, sepatutnya ${expectedSlots}.`,
-                                            `Jadual terbaik mengisi ${countClassSlots(generatedTimetableData, classRecord.name)} daripada ${expectedSlots} slot.`
-                                        ]
-                                        : ['Jadual kelas belum dapat dijana sepenuhnya.'];
+                            : details.length
+                                ? details
+                                : allocatedSlotsByClass.get(classRecord.name) < expectedSlots
+                                    ? [
+                                        `${classRecord.name}: agihan ${allocatedSlotsByClass.get(classRecord.name)} waktu, sepatutnya ${expectedSlots}.`,
+                                        `Jadual terbaik mengisi ${countClassSlots(generatedTimetableData, classRecord.name)} daripada ${expectedSlots} slot.`
+                                    ]
+                                    : ['Jadual kelas belum dapat dijana sepenuhnya.'];
                         return { name: classRecord.name, messages };
                     });
                 const issuesForAttempt = {};
