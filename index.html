@@ -4539,42 +4539,13 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             }
             return { success: true };
         }
-        function afzRunGenerationPerClass(classesToProcess, resetMode) {
-            if(resetMode) {
-                classesToProcess.forEach(classRecord => {
-                    generatedTimetableData[classRecord.name] = {};
-                    Object.entries(lockedSlotsData[classRecord.name] || {}).forEach(([day, slots]) => {
-                        generatedTimetableData[classRecord.name][day] = Object.assign({}, slots);
-                    });
-                });
-            }
-            const successfulClasses = [];
-            const failedClasses = [];
-            classesToProcess.forEach(classRecord => {
-                delete generationIssuesData[classRecord.name];
-                const result = afzRunGeneration([classRecord], resetMode, true);
-                if(result.success) {
-                    successfulClasses.push(classRecord.name);
-                    return;
-                }
-                const details = String(result.message || 'Penjanaan kelas tidak berjaya.')
-                    .split('\n')
-                    .slice(1)
-                    .filter(Boolean);
-                generationIssuesData[classRecord.name] = details.length
-                    ? details
-                    : [String(result.message || 'Penjanaan kelas tidak berjaya.')];
-                failedClasses.push({
-                    name: classRecord.name,
-                    messages: generationIssuesData[classRecord.name]
-                });
-            });
-            updateGenerationNotificationButton();
-            return { success: failedClasses.length === 0, successfulClasses, failedClasses };
+        async function afzRunGenerationPerClass(classesToProcess, resetMode) {
+            return afzRunGenerationGlobally(classesToProcess, resetMode);
         }
         async function afzRunGenerationGlobally(classesToProcess, resetMode, maxAttempts = 20) {
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
             const expectedSlots = timeSlotsData.filter(slot => slot.type === 'Waktu belajar').length * days.length;
+            const retryLabel = classesToProcess.length === 1 ? 'kelas' : 'global';
             const totalPossibleSlots = classesToProcess.length * expectedSlots;
             const allocatedSlotsByClass = new Map(classesToProcess.map(classRecord => [
                 classRecord.name,
@@ -4681,7 +4652,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     const statusText = document.getElementById('progress-status-text');
                     if(progressBar) progressBar.style.width = `${Math.round((attempt + 1) / maxAttempts * 100)}%`;
                     if(progressText) progressText.innerText = `${attempt + 1}/${maxAttempts}`;
-                    if(statusText) statusText.innerText = `Mencari susunan global ${attempt + 1}/${maxAttempts}...`;
+                    if(statusText) statusText.innerText = `Mencari susunan ${retryLabel} ${attempt + 1}/${maxAttempts}...`;
                     await new Promise(resolve => setTimeout(resolve, 0));
                 }
             }
@@ -4690,7 +4661,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 if(bestIssues[classRecord.name]) {
                     generationIssuesData[classRecord.name] = [
                         ...bestIssues[classRecord.name],
-                        `Belum lengkap selepas ${attempts} cubaan global; jadual terbaik dikekalkan.`
+                        `Belum lengkap selepas ${attempts} cubaan ${retryLabel}; jadual terbaik dikekalkan.`
                     ];
                 } else {
                     delete generationIssuesData[classRecord.name];
@@ -4743,7 +4714,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         statusText.innerText = result.failedClasses.length
                             ? targetClass === 'Semua'
                                 ? `Selepas ${result.attempts} cubaan global: ${result.successfulClasses.length} kelas berjaya, ${result.failedClasses.length} belum lengkap. Klik Notifikasi Sistem untuk butiran.`
-                                : `Cubaan selesai: ${result.successfulClasses.length} kelas berjaya, ${result.failedClasses.length} belum lengkap. Klik Notifikasi Sistem untuk butiran.`
+                                : `Selepas ${result.attempts} cubaan kelas: ${result.successfulClasses.length} berjaya, ${result.failedClasses.length} belum lengkap. Klik Notifikasi Sistem untuk butiran.`
                             : savedToCloud ? 'Penjanaan selesai!' : 'Jadual dijana; simpanan awan gagal.';
                     }
                     setTimeout(() => {
@@ -4786,7 +4757,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             if(modal) modal.classList.remove('hidden');
             if(bar) bar.style.width = '0%';
             setTimeout(async () => {
-                const result = afzRunGenerationPerClass([classRecord], true);
+                const result = await afzRunGenerationPerClass([classRecord], true);
                 const savedToCloud = await saveDatabaseToCloud();
                 if(bar) bar.style.width = '100%';
                 setTimeout(() => {
