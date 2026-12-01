@@ -645,6 +645,39 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             min-height: 0;
             max-height: none !important;
         }
+        body.afz-gmp-fullscreen #gmp-matrix-table {
+            width: 100% !important;
+            min-width: 0 !important;
+            table-layout: fixed !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table th,
+        body.afz-gmp-fullscreen #gmp-matrix-table td {
+            width: auto !important;
+            min-width: 0 !important;
+            padding: 1px !important;
+            line-height: 1.1;
+            white-space: normal !important;
+            word-break: normal;
+            overflow-wrap: break-word;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table th {
+            font-size: 9px !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table td {
+            font-size: clamp(8px, 0.6vw, 9px) !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table th:first-child,
+        body.afz-gmp-fullscreen #gmp-matrix-table td:first-child {
+            width: 108px !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table tbody td:not(:first-child),
+        body.afz-gmp-fullscreen #gmp-matrix-table tbody td:not(:first-child) > div,
+        body.afz-gmp-fullscreen #gmp-matrix-table tbody td:not(:first-child) span {
+            font-weight: 400 !important;
+        }
+        body.afz-gmp-fullscreen #gmp-matrix-table tbody td:not(:first-child) span {
+            font-size: clamp(8px, 0.6vw, 9px) !important;
+        }
         #tab-utama > div:first-child {
             padding: 8px 0 4px;
             text-align: left;
@@ -1137,7 +1170,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                             <h3 class="font-bold text-[#0b1b3d]">Jadual Matriks Agihan Subjek / Kelas</h3>
                             <span class="text-[11px] text-slate-500">Klik kanan pada petak untuk menu</span>
                         </div>
-                        <table class="w-full border-collapse border border-slate-300 text-center text-xs">
+                        <table id="gmp-matrix-table" class="w-full border-collapse border border-slate-300 text-center text-xs">
                             <thead>
                                 <tr id="gmp-matrix-thead" class="bg-slate-100 text-slate-800 font-bold">
                                     <th class="border border-slate-300 p-2 min-w-[120px] text-left">Kelas/Program</th>
@@ -2230,7 +2263,13 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         schoolInfoSettings = cloudData.schoolInfoSettings;
                     }
                     updateHeaderSchoolInfoDisplay();
-                    syncGMPAllocationsToGuruData();
+                    const migratedGMPAllocations = syncGMPAllocationsToGuruData();
+                    if(migratedGMPAllocations) {
+                        const savedMigration = await saveDatabaseToCloud();
+                        if(!savedMigration) {
+                            console.error('Rekod agihan lama berjaya dibersihkan secara tempatan tetapi gagal disimpan ke awan.');
+                        }
+                    }
                 } else {
                     const localDatabase = safeParse('school_database', null);
                     const hasLocalRecords = localDatabase && Object.keys(localDatabase).some(key =>
@@ -2350,7 +2389,48 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 teacher.category = remainingSegments.length ? remainingSegments.join(' | ') : 'Tiada Opsyen Dipilih';
             });
         }
+        function normalizeGMPSubjectIdentifier(value) {
+            const normalize = item => String(item || '').trim().toLocaleLowerCase('ms-MY');
+            const subjects = databaseRecords.subjek || [];
+            const findSubject = identifier => subjects.find(subject =>
+                normalize(subject.code) === normalize(identifier) ||
+                normalize(subject.name) === normalize(identifier)
+            );
+            const identifier = String(value || '').trim();
+            let subject = findSubject(identifier);
+            if(!subject) {
+                const legacyMatch = identifier.match(/^(.*?)\s+\(\d+\s*Masa\)$/i);
+                if(legacyMatch) subject = findSubject(legacyMatch[1]);
+            }
+            return subject && subject.code ? String(subject.code).trim() : identifier;
+        }
+        function removeLegacyGMPAllocationKeys() {
+            const normalize = value => String(value || '').trim().toLocaleLowerCase('ms-MY');
+            const allocationKeys = Object.keys(gmpAllocations);
+            let changed = false;
+            allocationKeys.forEach(key => {
+                const separatorIndex = key.lastIndexOf('_');
+                if(separatorIndex < 0) return;
+                const subjectIdentifier = key.slice(separatorIndex + 1).trim();
+                const legacyMatch = subjectIdentifier.match(/^(.*?)\s+\(\d+\s*Masa\)$/i);
+                if(!legacyMatch) return;
+                const subject = (databaseRecords.subjek || []).find(item =>
+                    normalize(item.code) === normalize(legacyMatch[1]) ||
+                    normalize(item.name) === normalize(legacyMatch[1])
+                );
+                if(!subject || !subject.code) return;
+                const canonicalKey = `${key.slice(0, separatorIndex)}_${String(subject.code).trim()}`;
+                const existingCanonicalKey = Object.keys(gmpAllocations).find(existingKey =>
+                    normalize(existingKey) === normalize(canonicalKey)
+                );
+                if(!existingCanonicalKey) gmpAllocations[canonicalKey] = gmpAllocations[key];
+                delete gmpAllocations[key];
+                changed = true;
+            });
+            return changed;
+        }
         function syncGMPAllocationsToGuruData() {
+            const migratedLegacyKeys = removeLegacyGMPAllocationKeys();
             (databaseRecords.guru || []).forEach(teacher => {
                 if(!teacher.category || teacher.category === 'Tiada Opsyen Dipilih') return;
                 String(teacher.category).split(' | ').forEach(segment => {
@@ -2359,7 +2439,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     let kelas = match[1].trim();
                     match[2].split(', ').forEach(detail => {
                         let subjectMatch = detail.match(/^(.*?)\s*\(\d+\s*Masa\)$/);
-                        let subjectCode = (subjectMatch ? subjectMatch[1] : detail).trim();
+                        let subjectCode = normalizeGMPSubjectIdentifier((subjectMatch ? subjectMatch[1] : detail).trim());
                         let key = `${kelas}_${subjectCode}`;
                         if(kelas && subjectCode && !gmpAllocations[key]) {
                             gmpAllocations[key] = teacher.code || teacher.name;
@@ -2415,7 +2495,11 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             databaseRecords.guru = newGuruRecords;
             if(typeof localStorage !== 'undefined') {
                 localStorage.setItem('school_gmp_allocations', JSON.stringify(gmpAllocations));
+                if(migratedLegacyKeys) {
+                    localStorage.setItem('school_database', JSON.stringify(databaseRecords));
+                }
             }
+            return migratedLegacyKeys;
         }
         async function saveDatabaseToCloud() {
             syncGMPAllocationsToGuruData();
@@ -3979,7 +4063,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 usedDays.set(block.subjectCode, subjectDays);
             });
         }
-        function afzValidateGeneration(classesToProcess, resetMode) {
+        function afzValidateGeneration(classesToProcess, resetMode, allowUnderallocated = false) {
             const issues = [];
             const issueSet = new Set();
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
@@ -3994,7 +4078,8 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             classesToProcess.forEach(classRecord => {
                 const className = classRecord.name;
                 const pool = afzClassSubjectPool(className);
-                if(pool.length !== expectedSlots) {
+                if(pool.length !== expectedSlots &&
+                    !(allowUnderallocated && pool.length < expectedSlots)) {
                     addIssue(`${className}: agihan ${pool.length} waktu, sepatutnya ${expectedSlots}.`);
                 }
                 const subjectCounts = new Map();
@@ -4069,8 +4154,8 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             });
             return issues;
         }
-        function afzRunGeneration(classesToProcess, resetMode, keepPartialOnFailure = false, allowPartialSchedule = false, generationDayOrder = null) {
-            const issues = afzValidateGeneration(classesToProcess, resetMode);
+        function afzRunGeneration(classesToProcess, resetMode, keepPartialOnFailure = false, allowPartialSchedule = false, generationDayOrder = null, allowUnderallocated = false) {
+            const issues = afzValidateGeneration(classesToProcess, resetMode, allowUnderallocated);
             if(issues.length) {
                 return { success: false, message: 'Jadual belum dijana. Sila betulkan perkara berikut:\n' + issues.slice(0, 8).join('\n') };
             }
@@ -4458,18 +4543,24 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             updateGenerationNotificationButton();
             return { success: failedClasses.length === 0, successfulClasses, failedClasses };
         }
-        async function afzRunGenerationGlobally(classesToProcess, maxAttempts = 20) {
+        async function afzRunGenerationGlobally(classesToProcess, resetMode, maxAttempts = 20) {
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
             const expectedSlots = timeSlotsData.filter(slot => slot.type === 'Waktu belajar').length * days.length;
             const totalPossibleSlots = classesToProcess.length * expectedSlots;
+            const allocatedSlotsByClass = new Map(classesToProcess.map(classRecord => [
+                classRecord.name,
+                afzClassSubjectPool(classRecord.name).length
+            ]));
             const originalSchedule = JSON.parse(JSON.stringify(generatedTimetableData || {}));
             const baselineSchedule = JSON.parse(JSON.stringify(originalSchedule));
-            classesToProcess.forEach(classRecord => {
-                baselineSchedule[classRecord.name] = {};
-                Object.entries(lockedSlotsData[classRecord.name] || {}).forEach(([day, slots]) => {
-                    baselineSchedule[classRecord.name][day] = Object.assign({}, slots);
+            if(resetMode) {
+                classesToProcess.forEach(classRecord => {
+                    baselineSchedule[classRecord.name] = {};
+                    Object.entries(lockedSlotsData[classRecord.name] || {}).forEach(([day, slots]) => {
+                        baselineSchedule[classRecord.name][day] = Object.assign({}, slots);
+                    });
                 });
-            });
+            }
             const cloneSchedule = schedule => JSON.parse(JSON.stringify(schedule));
             const countClassSlots = (schedule, className) =>
                 Object.values(schedule[className] || {}).reduce((total, slots) => total + Object.keys(slots || {}).length, 0);
@@ -4496,7 +4587,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                             [attemptDays[swapIndex], attemptDays[index]];
                     }
                 }
-                const result = afzRunGeneration(attemptClasses, true, true, true, attemptDays);
+                const result = afzRunGeneration(attemptClasses, resetMode, true, true, attemptDays, true);
                 attempts = attempt + 1;
                 const details = String(result.message || '').split('\n').slice(1).filter(Boolean);
                 const placementFailure = !result.success &&
@@ -4516,7 +4607,14 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         const relatedDetails = details.filter(detail => detail.includes(classRecord.name));
                         const messages = relatedDetails.length
                             ? relatedDetails
-                            : details.length ? details : ['Jadual kelas belum dapat dijana sepenuhnya.'];
+                            : details.length
+                                ? details
+                                : allocatedSlotsByClass.get(classRecord.name) < expectedSlots
+                                    ? [
+                                        `${classRecord.name}: agihan ${allocatedSlotsByClass.get(classRecord.name)} waktu, sepatutnya ${expectedSlots}.`,
+                                        `Jadual terbaik mengisi ${countClassSlots(generatedTimetableData, classRecord.name)} daripada ${expectedSlots} slot.`
+                                    ]
+                                    : ['Jadual kelas belum dapat dijana sepenuhnya.'];
                         return { name: classRecord.name, messages };
                     });
                 const issuesForAttempt = {};
@@ -4600,7 +4698,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     let modRadio = document.querySelector('input[name="auto-mode"]:checked');
                     let resetMode = modRadio && modRadio.value === 'reset';
                     const result = targetClass === 'Semua'
-                        ? await afzRunGenerationGlobally(classesToProcess)
+                        ? await afzRunGenerationGlobally(classesToProcess, resetMode)
                         : afzRunGenerationPerClass(classesToProcess, resetMode);
                     const savedToCloud = await saveDatabaseToCloud();
                     if(bar) bar.style.width = '100%';
@@ -4628,8 +4726,12 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 }, 200);
             };
             if(targetClass === 'Semua') {
+                const selectedMode = document.querySelector('input[name="auto-mode"]:checked');
+                const resetMode = selectedMode && selectedMode.value === 'reset';
                 return showCustomConfirm(
-                    'Penjanaan semua kelas akan menyusun semula semua slot yang tidak dikunci. Slot yang dikunci akan dikekalkan. Teruskan?',
+                    resetMode
+                        ? 'Penjanaan semua kelas akan menyusun semula semua slot yang tidak dikunci. Slot yang dikunci akan dikekalkan. Teruskan?'
+                        : 'Penjanaan semua kelas akan mengisi slot kosong sahaja dan mengekalkan slot sedia ada serta slot yang dikunci. Teruskan?',
                     confirmed => { if(confirmed) beginGeneration(); }
                 );
             }
