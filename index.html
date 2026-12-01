@@ -2345,7 +2345,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             let allocation = tingkatanKey && agihanWaktuData[tingkatanKey]
                 ? agihanWaktuData[tingkatanKey][subjectCode]
                 : null;
-            const single = Math.max(0, parseInt(allocation && allocation.single, 10) || 0);
+            const single = Math.max(0, parseInt(allocation ? allocation.single : 1, 10) || 0);
             const double = Math.max(0, parseInt(allocation && allocation.double, 10) || 0);
             const triple = Math.max(0, parseInt(allocation && allocation.triple, 10) || 0);
             return { single, double, triple, total: single + double * 2 + triple * 3 };
@@ -5105,7 +5105,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 `;
             }
         }
-        window.saveAgihanWaktuData = function() {
+        window.saveAgihanWaktuData = async function() {
             let selectTing = document.getElementById('agihan-select-tingkatan');
             let tingkatan = selectTing ? selectTing.value : 'TINGKATAN 1';
             if(!agihanWaktuData[tingkatan]) agihanWaktuData[tingkatan] = {};
@@ -5122,8 +5122,10 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     };
                 }
             });
-            saveDatabaseToCloud();
-            showCustomAlert(`Tetapan agihan waktu bagi ${tingkatan} berjaya disimpan!`);
+            const savedToCloud = await saveDatabaseToCloud();
+            showCustomAlert(savedToCloud
+                ? `Tetapan agihan waktu bagi ${tingkatan} berjaya disimpan!`
+                : `Tetapan agihan waktu bagi ${tingkatan} disimpan pada peranti ini, tetapi gagal disimpan ke awan. Semak sambungan dan cuba simpan semula.`);
         }
         function renderDataTable() {
             const tbody = document.getElementById('data-table-body');
