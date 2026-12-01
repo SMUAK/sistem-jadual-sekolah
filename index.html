@@ -3930,9 +3930,11 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 }
                 let percent = (hasBasicData && totalSlotsCount > 0) ? Math.round((filledCount / totalSlotsCount) * 100) : 0;
                 const hasGenerationError = Array.isArray(generationIssuesData[k.name]) && generationIssuesData[k.name].length > 0;
-                const progressColor = hasGenerationError ? 'bg-rose-600' : 'bg-sky-600';
-                const progressTextColor = hasGenerationError ? 'text-rose-700' : 'text-sky-700';
-                const progressCellColor = hasGenerationError ? 'bg-rose-50' : 'bg-sky-50';
+                const isComplete = hasBasicData && totalSlotsCount > 0 && filledCount >= totalSlotsCount;
+                const progressColor = hasGenerationError ? 'bg-rose-600' : isComplete ? 'bg-sky-600' : 'bg-slate-400';
+                const progressTextColor = hasGenerationError ? 'text-rose-700' : isComplete ? 'text-sky-700' : 'text-slate-600';
+                const progressCellColor = hasGenerationError ? 'bg-rose-50' : isComplete ? 'bg-sky-50' : 'bg-slate-50';
+                const progressStatus = hasGenerationError ? 'Gagal' : isComplete ? 'Berjaya' : 'Belum lengkap';
                 
                 tbody.innerHTML += `
                     <tr class="border-b border-slate-200 hover:bg-slate-50 transition">
@@ -3940,7 +3942,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         <td class="border border-slate-300 p-2.5 ${progressCellColor}">
                             <div class="space-y-1">
                                 <div class="flex justify-between text-[11px] font-semibold text-slate-600">
-                                    <span class="${progressTextColor}">${percent}%${hasGenerationError ? ' · Gagal' : ''}</span>
+                                    <span class="${progressTextColor}">${percent}% · ${progressStatus}</span>
                                     <span>${hasBasicData ? filledCount : 0} / ${totalSlotsCount} Slot</span>
                                 </div>
                                 <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
@@ -4564,7 +4566,8 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             }
             const cloneSchedule = schedule => JSON.parse(JSON.stringify(schedule));
             const countClassSlots = (schedule, className) =>
-                Object.values(schedule[className] || {}).reduce((total, slots) => total + Object.keys(slots || {}).length, 0);
+                Object.values(schedule[className] || {}).reduce((total, slots) =>
+                    total + Object.values(slots || {}).filter(cell => cell && cell.subjectCode && cell.teacherName).length, 0);
             let bestSchedule = cloneSchedule(baselineSchedule);
             let bestIssues = {};
             let bestSuccessfulClasses = [];
@@ -4606,16 +4609,22 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     .filter(classRecord => !successfulClasses.includes(classRecord.name))
                     .map(classRecord => {
                         const relatedDetails = details.filter(detail => detail.includes(classRecord.name));
+                        const generalDetails = details.filter(detail =>
+                            !classesToProcess.some(otherClass =>
+                                otherClass.name !== classRecord.name && detail.includes(otherClass.name)) &&
+                            !detail.includes(classRecord.name));
+                        const allocatedSlots = allocatedSlotsByClass.get(classRecord.name);
+                        const classFilledSlots = countClassSlots(generatedTimetableData, classRecord.name);
                         const messages = relatedDetails.length
                             ? relatedDetails
-                            : details.length
-                                ? details
-                                : allocatedSlotsByClass.get(classRecord.name) < expectedSlots
-                                    ? [
-                                        `${classRecord.name}: agihan ${allocatedSlotsByClass.get(classRecord.name)} waktu, sepatutnya ${expectedSlots}.`,
-                                        `Jadual terbaik mengisi ${countClassSlots(generatedTimetableData, classRecord.name)} daripada ${expectedSlots} slot.`
-                                    ]
-                                    : ['Jadual kelas belum dapat dijana sepenuhnya.'];
+                            : generalDetails.length
+                                ? generalDetails
+                                : [
+                                    ...(allocatedSlots < expectedSlots
+                                        ? [`${classRecord.name}: agihan ${allocatedSlots} waktu, sepatutnya ${expectedSlots}.`]
+                                        : []),
+                                    `${classRecord.name}: jadual terbaik mengisi ${classFilledSlots} daripada ${expectedSlots} slot.`
+                                ];
                         return { name: classRecord.name, messages };
                     });
                 const issuesForAttempt = {};
