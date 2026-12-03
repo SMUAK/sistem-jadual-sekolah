@@ -169,6 +169,18 @@
             const snapshot = await getDoc(doc(db, "teacher_portal", uid));
             if(!snapshot.exists()) throw new Error("Data jadual portal belum diterbitkan oleh pentadbir.");
             cloudData = snapshot.data();
+            const classSnapshot = await getDoc(doc(db, "teacher_portal_classes", "schedule"));
+            if(classSnapshot.exists()) {
+                const classes = classSnapshot.data().classes;
+                if(!Array.isArray(classes)) throw new Error("Data jadual kelas portal tidak sah. Sila hubungi pentadbir.");
+                cloudData.classTimetables = classes.filter(item =>
+                    item && typeof item.name === "string" && item.name.trim()
+                );
+            } else {
+                cloudData.classTimetables = cloudData.className
+                    ? [{ name: cloudData.className, timetable: cloudData.classTimetable || {} }]
+                    : [];
+            }
             return cloudData;
         }
 
@@ -366,13 +378,22 @@
 
         function prepareClassSelect() {
             const select = document.getElementById("class-select");
-            const className = cloudData.className || "";
-            select.innerHTML = className
-                ? `<option value="${escapeHtml(className)}">${escapeHtml(className)}</option>`
-                : `<option value="">Tiada kelas ditetapkan</option>`;
+            const classes = cloudData.classTimetables || [];
+            if(classes.length === 0) {
+                select.innerHTML = `<option value="">Tiada jadual kelas diterbitkan</option>`;
+                select.disabled = true;
+                return;
+            }
+            select.disabled = false;
+            const selectedClass = classes.some(item => item.name === cloudData.className)
+                ? cloudData.className
+                : classes[0].name;
+            select.innerHTML = classes.map(item =>
+                `<option value="${escapeHtml(item.name)}"${item.name === selectedClass ? " selected" : ""}>${escapeHtml(item.name)}</option>`
+            ).join("");
         }
 
-        function renderTable(containerId, mode, target) {
+        function renderTable(containerId, mode, target, classTimetable = null) {
             const container = document.getElementById(containerId);
             const slots = cloudData.timeSlotsData || [];
             container.innerHTML = "";
@@ -398,7 +419,7 @@
                     }
                     let found = null;
                     if(mode === "kelas") {
-                        found = cloudData.classTimetable?.[day]?.[slot.label] || null;
+                        found = classTimetable?.[day]?.[slot.label] || null;
                     } else {
                         found = cloudData.teacherTimetable?.[day]?.[slot.label] || null;
                     }
@@ -431,7 +452,8 @@
 
         function renderClassSchedule() {
             const target = document.getElementById("class-select").value;
-            renderTable("class-schedule", "kelas", target);
+            const selectedClass = (cloudData.classTimetables || []).find(item => item.name === target);
+            renderTable("class-schedule", "kelas", target, selectedClass ? selectedClass.timetable : null);
         }
 
         document.getElementById("submit-absence").addEventListener("click", async event => {
