@@ -2657,12 +2657,14 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             const classRecords = databaseRecords.kelas || [];
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
             const writes = [];
-            const classTimetables = classRecords
-                .filter(item => item && typeof item.name === 'string' && item.name.trim())
-                .map(item => ({
-                    name: item.name,
-                    timetable: generatedTimetableData[item.name] || {}
-                }));
+            const classNames = Array.from(new Set([
+                ...classRecords.map(item => typeof item === 'string' ? item : item && (item.name || item.nama)),
+                ...Object.keys(generatedTimetableData || {})
+            ].map(name => String(name || '').trim()).filter(Boolean)));
+            const classTimetables = classNames.map(name => ({
+                name,
+                timetable: generatedTimetableData[name] || {}
+            }));
             writes.push(setDoc(doc(db, 'teacher_portal_classes', 'schedule'), {
                 classes: classTimetables,
                 updatedAt: new Date().toISOString()
