@@ -2657,6 +2657,16 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             const classRecords = databaseRecords.kelas || [];
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
             const writes = [];
+            const classTimetables = classRecords
+                .filter(item => item && typeof item.name === 'string' && item.name.trim())
+                .map(item => ({
+                    name: item.name,
+                    timetable: generatedTimetableData[item.name] || {}
+                }));
+            writes.push(setDoc(doc(db, 'teacher_portal_classes', 'schedule'), {
+                classes: classTimetables,
+                updatedAt: new Date().toISOString()
+            }));
             profilesSnapshot.forEach(profileSnapshot => {
                 const profile = profileSnapshot.data();
                 if(profile.role !== 'teacher' || profile.active !== true) return;
