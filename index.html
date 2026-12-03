@@ -2864,14 +2864,16 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                             affectedSlots.push(`${className}_${slotLabel}`);
                         });
                     });
+                    const dateAssignments = reliefAssignmentsData[date] || {};
                     const assignedCount = affectedSlots.filter(slotKey =>
-                        reliefAssignmentsData[date] &&
-                        reliefAssignmentsData[date][slotKey] &&
-                        reliefAssignmentsData[date][slotKey].substituteTeacher
+                        dateAssignments[slotKey] && dateAssignments[slotKey].substituteTeacher
+                    ).length;
+                    const cancelledCount = affectedSlots.filter(slotKey =>
+                        dateAssignments[slotKey] && dateAssignments[slotKey].cancelled === true
                     ).length;
                     const status = affectedSlots.length > 0 && assignedCount === affectedSlots.length
                         ? 'ditugaskan'
-                        : assignedCount > 0 ? 'diproses' : 'menunggu';
+                        : assignedCount > 0 || cancelledCount > 0 ? 'diproses' : 'menunggu';
                     if(status !== request.status) {
                         writes.push(updateDoc(doc(db, "teacher_absence_requests", request.id), {
                             status,
@@ -6499,16 +6501,22 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 let slotKey = `${item.className}_${item.slotLabel}`;
                 let savedAssignment = existingDateData[slotKey] || {};
                 let currentAssigned = savedAssignment.substituteTeacher || '';
+                let isCancelled = savedAssignment.cancelled === true;
                 let freeTeachers = getFreeTeachersForSlot(dayName, item.slotLabel);
-                let optionsHTML = `<option value="">-- Pilih Guru Ganti --</option>`;
+                let optionsHTML = `<option value="">-- Pilih Guru Ganti --</option>
+                    <option value="__cancel_relief__" ${isCancelled ? 'selected' : ''}>-- Batal Tugasan (tiada guru ganti) --</option>`;
                 freeTeachers.forEach(ft => {
                     let isExempt = reliefExemptTeachers.includes(ft.name);
-                    let isSel = (ft.name === currentAssigned) ? 'selected' : '';
+                    let isSel = (!isCancelled && ft.name === currentAssigned) ? 'selected' : '';
                     if(!isExempt) {
                         optionsHTML += `<option value="${ft.name}" ${isSel}>${ft.name} (${ft.code})</option>`;
                     }
                 });
-                let statusBadge = currentAssigned ? '<span class="px-2 py-1 bg-emerald-100 text-emerald-800 rounded font-bold text-[10px]">Selesai</span>' : '<span class="px-2 py-1 bg-amber-100 text-amber-800 rounded font-bold text-[10px]">Belum Diisi</span>';
+                let statusBadge = isCancelled
+                    ? '<span class="px-2 py-1 bg-rose-100 text-rose-800 rounded font-bold text-[10px]">Dibatalkan</span>'
+                    : currentAssigned
+                        ? '<span class="px-2 py-1 bg-emerald-100 text-emerald-800 rounded font-bold text-[10px]">Selesai</span>'
+                        : '<span class="px-2 py-1 bg-amber-100 text-amber-800 rounded font-bold text-[10px]">Belum Diisi</span>';
                 tbody.innerHTML += `
                     <tr class="border-b hover:bg-slate-50 transition">
                         <td class="border p-2 font-bold text-rose-700">${item.absentTeacher}</td>
@@ -6642,7 +6650,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             closeReliefPriorityModal();
             generateReliefAssignments(preference);
         };
-        function generateReliefAssignments(preference) {
+        async function generateReliefAssignments(preference) {
             let picker = document.getElementById('relief-date-picker');
             let dateStr = picker ? picker.value : '';
             let selects = document.querySelectorAll('#relief-assignments-tbody select');
@@ -6650,7 +6658,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             let manualTeacherSlots = new Set();
             let manualAssignmentCount = 0;
             selects.forEach(sel => {
-                if(sel.value) {
+                if(sel.value && sel.value !== '__cancel_relief__') {
                     manualAssignmentCount++;
                     manualCounts[sel.value] = (manualCounts[sel.value] || 0) + 1;
                     manualTeacherSlots.add(JSON.stringify([sel.value, sel.getAttribute('data-slot')]));
@@ -6667,16 +6675,30 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             }
             reliefAssignmentsData[dateStr] = {};
             let savedCount = 0;
+            let cancelledCount = 0;
             let assignedCounts = Object.assign({}, manualCounts);
             let unfilledCount = 0;
             selects.forEach(sel => {
                 let slotKey = sel.getAttribute('data-key');
-                let subTeacher = sel.value;
-                let isManualAssignment = Boolean(subTeacher);
                 let className = sel.getAttribute('data-class');
                 let slotLabel = sel.getAttribute('data-slot');
                 let absentTeacher = sel.getAttribute('data-absent');
                 let subjectCode = sel.getAttribute('data-subject');
+                if(sel.value === '__cancel_relief__') {
+                    reliefAssignmentsData[dateStr][slotKey] = {
+                        className,
+                        slotLabel,
+                        absentTeacher,
+                        subjectCode,
+                        substituteTeacher: '',
+                        cancelled: true,
+                        timestamp: new Date().toLocaleString('ms-MY')
+                    };
+                    cancelledCount++;
+                    return;
+                }
+                let subTeacher = sel.value;
+                let isManualAssignment = Boolean(subTeacher);
                 let noteCode = '';
                 if(!subTeacher) {
                     let suggestion = chooseReliefTeacher(
@@ -6718,12 +6740,14 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             let logEntry = {
                 timestamp: new Date().toLocaleTimeString('ms-MY'),
                 date: dateStr,
-                action: `Admin mengesahkan ${savedCount} tugasan ganti.`
+                action: `Admin menyimpan ${savedCount} tugasan ganti dan membatalkan ${cancelledCount} tugasan.`
             };
             reliefLogsData.unshift(logEntry);
-            saveDatabaseToCloud();
+            const savedToCloud = await saveDatabaseToCloud();
             renderReliefAssignmentsTable();
-            showCustomAlert(`Berjaya menyimpan ${savedCount} penugasan guru ganti bagi tarikh ${dateStr}.${unfilledCount ? ` ${unfilledCount} tugasan tidak dapat diisi kerana tiada guru yang memenuhi syarat.` : ''}`);
+            showCustomAlert(savedToCloud
+                ? `Berjaya menyimpan ${savedCount} penugasan dan membatalkan ${cancelledCount} tugasan bagi tarikh ${dateStr}.${unfilledCount ? ` ${unfilledCount} tugasan tidak dapat diisi kerana tiada guru yang memenuhi syarat.` : ''}`
+                : `Perubahan disimpan pada peranti sahaja; gagal disimpan ke awan bagi tarikh ${dateStr}. Semak sambungan dan kebenaran Firebase, kemudian cuba lagi.`);
         };
         function formatReliefReportDate(dateStr) {
             let match = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
