@@ -121,7 +121,8 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const app = initializeApp({
             apiKey: "AIzaSyDOJ3y4_vK3cVBTX8TmG_9DmDFvZ25MBkc",
@@ -132,41 +133,27 @@
             appId: "1:548727396573:web:7a4a478f15b61ba038a334"
         });
         const db = getFirestore(app);
-        const centralRef = doc(db, "sekolah_data", "pusat_data");
+        const auth = getAuth(app);
         let cloudData = {};
         let currentTeacher = null;
+        let absenceRequestsCache = [];
 
         const days = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis"];
         const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
             "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
         }[char]));
 
-        async function sha256(text) {
-            if(window.crypto && window.crypto.subtle) {
-                const bytes = new TextEncoder().encode(text);
-                const digest = await crypto.subtle.digest("SHA-256", bytes);
-                return Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, "0")).join("");
-            }
-            let hash = 0;
-            for(let i = 0; i < text.length; i++) {
-                hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
-            }
-            return `legacy-${String(hash)}`;
+        function teacherLoginEmail(code) {
+            const safeCode = String(code || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "-");
+            if(!safeCode) throw new Error("Kod guru tidak sah.");
+            return `${safeCode}@sistem-jadual-sekolah.firebaseapp.com`;
         }
 
-        async function loadCloudData() {
-            const snapshot = await getDoc(centralRef);
-            cloudData = snapshot.exists() ? snapshot.data() : {};
+        async function loadTeacherPortal(uid) {
+            const snapshot = await getDoc(doc(db, "teacher_portal", uid));
+            if(!snapshot.exists()) throw new Error("Data jadual portal belum diterbitkan oleh pentadbir.");
+            cloudData = snapshot.data();
             return cloudData;
-        }
-
-        function resolveTeacher(identifier) {
-            const list = cloudData.databaseRecords?.senarai_guru || [];
-            const target = String(identifier || "").trim().toLowerCase();
-            return list.find(item =>
-                String(item.code || "").trim().toLowerCase() === target ||
-                String(item.name || "").trim().toLowerCase() === target
-            );
         }
 
         function formatTime(time) {
@@ -187,15 +174,30 @@
             button.textContent = "Memuat...";
             error.classList.add("hidden");
             try {
-                await loadCloudData();
-                const teacher = resolveTeacher(loginId);
-                if(!teacher || !teacher.portalPasswordHash) throw new Error("Akaun portal belum disediakan oleh pentadbir.");
-                const passwordHash = await sha256(password);
-                if(passwordHash !== teacher.portalPasswordHash) throw new Error("ID atau kata laluan tidak sah.");
-                currentTeacher = teacher;
-                sessionStorage.setItem("afzPortalTeacherCode", teacher.code);
+                const credential = await signInWithEmailAndPassword(auth, teacherLoginEmail(loginId), password);
+                const profileSnapshot = await getDoc(doc(db, "userProfiles", credential.user.uid));
+                const profile = profileSnapshot.exists() ? profileSnapshot.data() : null;
+                if(!profile || profile.role !== "teacher" || profile.active !== true ||
+                    String(profile.teacherCode || "").trim().toLowerCase() !== loginId.toLowerCase()) {
+                    await signOut(auth);
+                    throw new Error("Akaun ini tidak mempunyai akses portal guru.");
+                }
+                currentTeacher = {
+                    ...profile,
+                    uid: credential.user.uid,
+                    code: profile.teacherCode,
+                    name: profile.teacherName || profile.teacherCode
+                };
+                await loadTeacherPortal(credential.user.uid);
                 openPortal();
             } catch (cause) {
+                if(auth.currentUser) {
+                    try {
+                        await signOut(auth);
+                    } catch(signOutError) {
+                        console.error("Gagal menamatkan sesi log masuk yang tidak lengkap.", signOutError);
+                    }
+                }
                 error.textContent = cause.message || "Log masuk gagal.";
                 error.classList.remove("hidden");
             } finally {
@@ -205,25 +207,25 @@
         });
 
         document.getElementById("logout-button").addEventListener("click", () => {
-            sessionStorage.removeItem("afzPortalTeacherCode");
-            currentTeacher = null;
-            location.reload();
+            signOut(auth).then(() => location.reload()).catch(error => {
+                alert(`Tidak dapat log keluar: ${error.message}`);
+            });
         });
 
         async function openPortal() {
-            document.getElementById("login-view").classList.add("hidden");
-            document.getElementById("portal-view").classList.remove("hidden");
             document.getElementById("logged-teacher-name").textContent =
                 `${currentTeacher.name} (${currentTeacher.code})`;
             preparePeriodOptions();
             prepareClassSelect();
             renderTeacherSchedule();
             renderClassSchedule();
-            renderAbsenceHistory();
+            await renderAbsenceHistory();
             renderSubstituteTasks();
             const today = new Date();
             const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
             document.getElementById("absence-date").value = localDate;
+            document.getElementById("login-view").classList.add("hidden");
+            document.getElementById("portal-view").classList.remove("hidden");
         }
 
         document.querySelectorAll(".portal-nav").forEach(button => {
@@ -254,20 +256,15 @@
 
         function prepareClassSelect() {
             const select = document.getElementById("class-select");
-            const classes = cloudData.databaseRecords?.kelas || [];
-            const teacherClasses = classes.filter(item =>
-                String(item.category || "").trim().toLowerCase() === String(currentTeacher.name).trim().toLowerCase()
-            );
-            const selectedValues = teacherClasses.length ? teacherClasses.map(item => item.name) : classes.map(item => item.name);
-            select.innerHTML = selectedValues.map(name =>
-                `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
-            ).join("");
+            const className = cloudData.className || "";
+            select.innerHTML = className
+                ? `<option value="${escapeHtml(className)}">${escapeHtml(className)}</option>`
+                : `<option value="">Tiada kelas ditetapkan</option>`;
         }
 
         function renderTable(containerId, mode, target) {
             const container = document.getElementById(containerId);
             const slots = cloudData.timeSlotsData || [];
-            const generated = cloudData.generatedTimetableData || {};
             container.innerHTML = "";
             if(!target) {
                 container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">Tiada data jadual.</div>`;
@@ -291,25 +288,15 @@
                     }
                     let found = null;
                     if(mode === "kelas") {
-                        found = generated[target]?.[day]?.[slot.label] || null;
+                        found = cloudData.classTimetable?.[day]?.[slot.label] || null;
                     } else {
-                        for(const className of Object.keys(generated)) {
-                            const cell = generated[className]?.[day]?.[slot.label];
-                            if(!cell) continue;
-                            const assignedCode = String(cell.teacherName || "").trim().toLowerCase();
-                            if(assignedCode === String(currentTeacher.code || "").trim().toLowerCase() ||
-                               assignedCode === String(currentTeacher.name || "").trim().toLowerCase()) {
-                                found = { subjectCode: cell.subjectCode, teacherName: className };
-                                break;
-                            }
-                        }
+                        found = cloudData.teacherTimetable?.[day]?.[slot.label] || null;
                     }
                     if(found) {
                         if(mode === "kelas") {
-                            const teacher = resolveTeacher(found.teacherName);
                             row += `<td class="border border-slate-300 p-2 schedule-cell text-center">
                                 <div class="font-bold text-[#0b1b3d]">${escapeHtml(found.subjectCode)}</div>
-                                <div class="mt-1 text-[10px] text-slate-500">${escapeHtml(teacher?.code || found.teacherName)}</div>
+                                <div class="mt-1 text-[10px] text-slate-500">${escapeHtml(found.teacherName || found.teacherCode || "-")}</div>
                             </td>`;
                         } else {
                             row += `<td class="border border-slate-300 p-2 schedule-cell text-center">
@@ -346,52 +333,62 @@
                 ? Array.from(document.querySelectorAll('input[name="absence-period"]:checked')).map(input => input.value)
                 : [];
             if(scope === "period" && periodLabels.length === 0) return alert("Sila pilih sekurang-kurangnya satu waktu.");
-            event.currentTarget.disabled = true;
+            const submitButton = event.currentTarget;
+            submitButton.disabled = true;
             try {
-                await loadCloudData();
-                const requests = cloudData.portalAbsenceRequests && typeof cloudData.portalAbsenceRequests === "object"
-                    ? JSON.parse(JSON.stringify(cloudData.portalAbsenceRequests))
-                    : {};
-                if(!Array.isArray(requests[date])) requests[date] = [];
-                const existing = requests[date].findIndex(request =>
-                    request.teacherCode === currentTeacher.code && request.status !== "dibatalkan"
-                );
+                const requestId = `${currentTeacher.uid}_${date}`;
+                const requestRef = doc(db, "teacher_absence_requests", requestId);
+                const existingRequest = await getDoc(requestRef);
                 const request = {
-                    id: existing >= 0 ? requests[date][existing].id : `${Date.now()}-${currentTeacher.code}`,
+                    teacherUid: currentTeacher.uid,
                     teacherCode: currentTeacher.code,
-                    teacherName: currentTeacher.name,
+                    teacherName: cloudData.teacherName,
                     date,
                     scope,
                     periodLabels,
                     note,
                     status: "menunggu",
+                    createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString()
                 };
-                if(existing >= 0) requests[date][existing] = request;
-                else requests[date].push(request);
-                await setDoc(centralRef, { portalAbsenceRequests: requests, updatedAt: new Date().toISOString() }, { merge: true });
-                cloudData.portalAbsenceRequests = requests;
+                if(existingRequest.exists()) {
+                    if(existingRequest.data().status !== "dibatalkan") {
+                        throw new Error("Anda telah menghantar ketidakhadiran untuk tarikh ini. Batalkan rekod sedia ada dahulu jika perlu mengubahnya.");
+                    }
+                    await updateDoc(requestRef, {
+                        scope,
+                        periodLabels,
+                        note,
+                        status: "menunggu",
+                        updatedAt: request.updatedAt
+                    });
+                } else {
+                    await setDoc(requestRef, request);
+                }
                 document.getElementById("absence-note").value = "";
                 document.querySelectorAll('input[name="absence-period"]').forEach(input => input.checked = false);
-                renderAbsenceHistory();
+                await renderAbsenceHistory();
                 alert("Ketidakhadiran berjaya dihantar kepada pentadbir.");
             } catch (error) {
                 alert(`Tidak dapat menghantar rekod: ${error.message}`);
             } finally {
-                event.currentTarget.disabled = false;
+                submitButton.disabled = false;
             }
         });
 
-        function renderAbsenceHistory() {
+        async function renderAbsenceHistory() {
             const container = document.getElementById("absence-history");
-            const allRequests = Object.entries(cloudData.portalAbsenceRequests || {}).flatMap(([date, requests]) =>
-                (requests || []).filter(request => request.teacherCode === currentTeacher.code).map(request => ({ ...request, date }))
-            ).sort((a, b) => b.date.localeCompare(a.date));
-            if(allRequests.length === 0) {
+            const snapshot = await getDocs(query(
+                collection(db, "teacher_absence_requests"),
+                where("teacherUid", "==", currentTeacher.uid)
+            ));
+            absenceRequestsCache = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
+                .sort((a, b) => b.date.localeCompare(a.date));
+            if(absenceRequestsCache.length === 0) {
                 container.innerHTML = `<p class="text-sm text-slate-400">Belum ada rekod ketidakhadiran.</p>`;
                 return;
             }
-            container.innerHTML = allRequests.map(request => {
+            container.innerHTML = absenceRequestsCache.map(request => {
                 const scopeText = request.scope === "period"
                     ? `Waktu: ${(request.periodLabels || []).join(", ") || "-"}`
                     : "Sehari penuh";
@@ -403,7 +400,7 @@
                             <div class="mt-1 text-xs text-slate-600">${escapeHtml(request.note || "-")}</div>
                             <div class="mt-1 text-[11px] font-bold ${cancelled ? "text-slate-500" : "text-rose-700"}">Status: ${escapeHtml(request.status || "menunggu")}</div>
                         </div>
-                        ${cancelled ? "" : `<button type="button" data-cancel-request="${escapeHtml(request.id)}" class="shrink-0 rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700">Batalkan</button>`}
+                        ${request.status !== "menunggu" ? "" : `<button type="button" data-cancel-request="${escapeHtml(request.id)}" class="shrink-0 rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700">Batalkan</button>`}
                     </div>
                 </div>`;
             }).join("");
@@ -414,30 +411,20 @@
 
         async function cancelAbsence(requestId) {
             if(!confirm("Batalkan rekod ketidakhadiran ini?")) return;
-            await loadCloudData();
-            const requests = JSON.parse(JSON.stringify(cloudData.portalAbsenceRequests || {}));
-            for(const date of Object.keys(requests)) {
-                requests[date] = (requests[date] || []).map(request =>
-                    request.id === requestId ? { ...request, status: "dibatalkan", updatedAt: new Date().toISOString() } : request
-                );
+            try {
+                await updateDoc(doc(db, "teacher_absence_requests", requestId), {
+                    status: "dibatalkan",
+                    updatedAt: new Date().toISOString()
+                });
+                await renderAbsenceHistory();
+            } catch(error) {
+                alert(`Tidak dapat membatalkan rekod: ${error.message}`);
             }
-            await setDoc(centralRef, { portalAbsenceRequests: requests, updatedAt: new Date().toISOString() }, { merge: true });
-            cloudData.portalAbsenceRequests = requests;
-            renderAbsenceHistory();
         }
 
         function renderSubstituteTasks() {
             const container = document.getElementById("substitute-tasks");
-            const assignments = cloudData.reliefAssignmentsData || {};
-            const tasks = [];
-            Object.entries(assignments).forEach(([date, slots]) => {
-                Object.values(slots || {}).forEach(slot => {
-                    if(String(slot.substituteTeacher || "").trim().toLowerCase() === String(currentTeacher.name).trim().toLowerCase() ||
-                       String(slot.substituteTeacher || "").trim().toLowerCase() === String(currentTeacher.code).trim().toLowerCase()) {
-                        tasks.push({ date, ...slot });
-                    }
-                });
-            });
+            const tasks = cloudData.substituteTasks || [];
             tasks.sort((a, b) => b.date.localeCompare(a.date));
             if(tasks.length === 0) {
                 container.innerHTML = `<p class="text-sm text-slate-400">Belum ada tugasan guru ganti.</p>`;
@@ -451,13 +438,6 @@
             ).join("");
         }
 
-        const savedCode = sessionStorage.getItem("afzPortalTeacherCode");
-        if(savedCode) {
-            loadCloudData().then(() => {
-                currentTeacher = resolveTeacher(savedCode);
-                if(currentTeacher) openPortal();
-            }).catch(() => {});
-        }
     </script>
 </body>
 </html>

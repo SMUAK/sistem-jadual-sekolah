@@ -4,6 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>aFz Jadual Waktu & Guru Ganti</title>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const isPhoneOrSmallTouchDevice = window.matchMedia(
+                "(max-width: 1024px) and (pointer: coarse)"
+            ).matches;
+            if (isPhoneOrSmallTouchDevice) {
+                window.location.replace("guru.html");
+            }
+        });
+    </script>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script> <script>document.addEventListener("DOMContentLoaded", function () { const headerRow = document.querySelector("header > div"); if (!headerRow || document.getElementById("header-current-date")) return; const badge = document.createElement("div"); badge.className = "header-date-badge"; badge.setAttribute("aria-label", "Hari dan tarikh semasa"); const icon = document.createElement("span"); icon.className = "header-date-icon"; icon.setAttribute("aria-hidden", "true"); const label = document.createElement("span"); label.id = "header-current-date"; badge.append(icon, label); headerRow.appendChild(badge); const formatter = new Intl.DateTimeFormat("ms-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long", year: "numeric" }); const updateDate = function () { label.textContent = formatter.format(new Date()); }; updateDate(); setInterval(updateDate, 60000); });</script> <script>document.addEventListener("DOMContentLoaded", function () { const area = document.getElementById("printable-master-area"); const email = document.getElementById("setting-school-email"); if (!area || !email || document.getElementById("setting-principal-name")) return; const storageKey = "afz_print_principal_name"; let savedName = localStorage.getItem(storageKey); if (savedName === null) savedName = "ASRI B MOHD ZAIN"; const field = document.createElement("div"); const label = document.createElement("label"); label.className = "font-bold text-slate-700 block mb-1"; label.htmlFor = "setting-principal-name"; label.textContent = "Nama Pengetua (Pengesahan Cetakan)"; const input = document.createElement("input"); input.type = "text"; input.id = "setting-principal-name"; input.className = "w-full px-3 py-2 border rounded-xl bg-white font-semibold text-slate-800"; input.value = savedName; const save = document.createElement("button"); save.type = "button"; save.className = "mt-2 bg-[#0b1b3d] text-white px-4 py-2 rounded-xl font-bold text-xs"; save.textContent = "Simpan Nama Pengetua"; field.append(label, input, save); email.parentElement.after(field); const footer = document.createElement("div"); footer.className = "afz-print-footer"; const brand = document.createElement("div"); brand.className = "afz-print-brand"; brand.textContent = "aFz Jadual Waktu & Guru Ganti"; const approval = document.createElement("div"); approval.className = "afz-print-approval"; const intro = document.createElement("div"); intro.textContent = "Disahkan oleh,"; const name = document.createElement("div"); name.className = "afz-approval-name"; const role = document.createElement("div"); role.textContent = "Pengetua"; const update = function () { name.textContent = savedName ? "(" + savedName.toLocaleUpperCase("ms-MY") + ")" : ""; }; update(); approval.append(intro, name, role); footer.append(brand, approval); area.appendChild(footer); const persist = function () { savedName = input.value.trim(); localStorage.setItem(storageKey, savedName); update(); }; save.addEventListener("click", function () { persist(); if (typeof window.showCustomAlert === "function") window.showCustomAlert("Nama pengetua berjaya disimpan untuk cetakan."); }); const schoolSave = Array.from(document.querySelectorAll("button")).find(function (button) { return button.getAttribute("onclick") === "saveSchoolInfoSettings()"; }); if (schoolSave) schoolSave.addEventListener("click", persist); window.addEventListener("beforeprint", update); });</script> <script>document.addEventListener("DOMContentLoaded", function () { const area = document.getElementById("printable-master-area"); const tab = document.getElementById("tab-jadual_induk"); const classButton = document.getElementById("master-btn-kelas"); const teacherButton = document.getElementById("master-btn-guru"); if (!area || !tab || !classButton || !teacherButton || document.getElementById("afz-timetable-page-orientation")) return; const pageStyle = document.createElement("style"); pageStyle.id = "afz-timetable-page-orientation"; document.head.appendChild(pageStyle); const updateOrientation = function () { const classMode = classButton.classList.contains("bg-[#0b1b3d]"); area.classList.toggle("afz-class-landscape", classMode); pageStyle.textContent = tab.classList.contains("hidden") ? "" : "@media print { @page { size: A4 " + (classMode ? "landscape" : "portrait") + "; margin: 12mm; } }"; }; classButton.addEventListener("click", function () { queueMicrotask(updateOrientation); }); teacherButton.addEventListener("click", function () { queueMicrotask(updateOrientation); }); window.addEventListener("beforeprint", updateOrientation); window.addEventListener("afterprint", function () { pageStyle.textContent = ""; }); });</script> <script>document.addEventListener("DOMContentLoaded", function () { const area = document.getElementById("printable-master-area"); if (!area || document.getElementById("afz-print-current-date")) return; const titleBlock = area.firstElementChild; const description = titleBlock ? titleBlock.querySelector("p") : null; if (!description) return; const row = document.createElement("div"); row.className = "afz-print-meta-row"; const date = document.createElement("span"); date.id = "afz-print-current-date"; date.className = "afz-print-current-date"; titleBlock.insertBefore(row, description); row.append(description, date); const formatter = new Intl.DateTimeFormat("ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "long", year: "numeric" }); const updatePrintDate = function () { date.textContent = "Tarikh: " + formatter.format(new Date()); }; updatePrintDate(); window.addEventListener("beforeprint", updatePrintDate); });</script>
     <script>
@@ -856,6 +866,25 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
     </style>
 </head>
 <body class="app-shell-body bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+    <style>
+        body:not(.afz-admin-authenticated) > :not(#admin-auth-gate) { visibility: hidden !important; }
+    </style>
+    <section id="admin-auth-gate" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-100 p-4">
+        <form id="admin-login-form" class="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div>
+                <h1 class="text-xl font-extrabold text-[#0b1b3d]">Log Masuk Pentadbir</h1>
+                <p class="mt-1 text-xs text-slate-500">Gunakan akaun pentadbir Firebase.</p>
+            </div>
+            <label class="block text-xs font-bold text-slate-700">E-mel
+                <input id="admin-login-email" type="email" autocomplete="username" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5">
+            </label>
+            <label class="block text-xs font-bold text-slate-700">Kata Laluan
+                <input id="admin-login-password" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5">
+            </label>
+            <button type="submit" class="w-full rounded-lg bg-[#0b1b3d] px-4 py-3 text-sm font-bold text-white">Log Masuk</button>
+            <p id="admin-login-error" class="hidden text-sm font-semibold text-rose-600" role="alert"></p>
+        </form>
+    </section>
     <!-- Header / Navigasi Utama -->
     <header class="app-sidebar glass-header bg-[#0b1b3d] text-white shadow-md border-b border-slate-800">
         <div class="w-full px-4 py-3 flex flex-wrap justify-between items-center">
@@ -879,6 +908,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 </div>
             </div>
             <nav class="glass-nav flex space-x-1 sm:space-x-2 mt-3 lg:mt-0 overflow-x-auto items-center" aria-label="Navigasi utama">
+                <button onclick="adminSignOut()" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-rose-700 transition">Log Keluar Admin</button>
                 <button onclick="switchTab('utama')" id="nav-btn-utama" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-[#132d60] transition" aria-current="page">🏠 Utama</button>
                 <button onclick="switchTab('data')" id="nav-btn-data" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-[#132d60] transition">📂 Data Asas</button>
                 <button onclick="switchTab('waktu')" id="nav-btn-waktu" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-[#132d60] transition">⏱️ Waktu & Rehat</button>
@@ -1925,16 +1955,28 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
     <!-- Skrip Aplikasi Utama -->
     <script>
         let db = null;
-        let initializeApp, getFirestore, doc, getDoc, setDoc;
+        let auth = null;
+        let initializeApp, getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, updateDoc;
+        let getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged;
         async function initialiseFirebaseForLocalAndOnlineUse() {
             try {
                 const appModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
                 const firestoreModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                const authModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
                 initializeApp = appModule.initializeApp;
                 getFirestore = firestoreModule.getFirestore;
                 doc = firestoreModule.doc;
                 getDoc = firestoreModule.getDoc;
                 setDoc = firestoreModule.setDoc;
+                collection = firestoreModule.collection;
+                getDocs = firestoreModule.getDocs;
+                query = firestoreModule.query;
+                where = firestoreModule.where;
+                updateDoc = firestoreModule.updateDoc;
+                getAuth = authModule.getAuth;
+                signInWithEmailAndPassword = authModule.signInWithEmailAndPassword;
+                signOut = authModule.signOut;
+                onAuthStateChanged = authModule.onAuthStateChanged;
                 const app = initializeApp({
                     apiKey: "AIzaSyDOJ3y4_vK3cVBTX8TmG_9DmDFvZ25MBkc",
                     authDomain: "sistem-jadual-sekolah.firebaseapp.com",
@@ -1944,11 +1986,73 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     appId: "1:548727396573:web:7a4a478f15b61ba038a334"
                 });
                 db = getFirestore(app);
+                auth = getAuth(app);
             } catch (error) {
-                console.warn("Firebase tidak tersedia; sistem menggunakan storan tempatan.", error);
+                console.error("Firebase Authentication atau Firestore tidak tersedia.", error);
             }
         }
         const firebaseReady = initialiseFirebaseForLocalAndOnlineUse();
+        let adminAppStarted = false;
+        async function startAdminAppForUser(user) {
+            if(!user || !db) return;
+            const profileSnapshot = await getDoc(doc(db, "userProfiles", user.uid));
+            const profile = profileSnapshot.exists() ? profileSnapshot.data() : null;
+            if(!profile || profile.role !== "admin" || profile.active !== true) {
+                await signOut(auth);
+                throw new Error("Akaun ini tidak mempunyai kebenaran pentadbir.");
+            }
+            document.body.classList.add("afz-admin-authenticated");
+            document.getElementById("admin-auth-gate").classList.add("hidden");
+            if(adminAppStarted) return;
+            adminAppStarted = true;
+            const cloudDataLoaded = await loadDatabaseFromCloud();
+            switchTab("utama");
+            if(!cloudDataLoaded) {
+                showCustomAlert("Data awan tidak dapat dimuatkan. Pastikan akaun admin mempunyai akses Firestore dan sambungan internet tersedia.");
+            }
+        }
+        document.getElementById("admin-login-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const errorEl = document.getElementById("admin-login-error");
+            const email = document.getElementById("admin-login-email").value.trim();
+            const password = document.getElementById("admin-login-password").value;
+            errorEl.classList.add("hidden");
+            try {
+                await firebaseReady;
+                if(!auth) throw new Error("Firebase tidak dapat dimulakan.");
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch(error) {
+                errorEl.textContent = error.message || "Log masuk gagal.";
+                errorEl.classList.remove("hidden");
+            }
+        });
+        window.adminSignOut = async function() {
+            if(auth) await signOut(auth);
+        };
+        window.addEventListener("load", async () => {
+            await firebaseReady;
+            if(!auth) {
+                const errorEl = document.getElementById("admin-login-error");
+                errorEl.textContent = "Firebase tidak tersedia. Sistem admin memerlukan sambungan Firebase untuk log masuk.";
+                errorEl.classList.remove("hidden");
+                return;
+            }
+            onAuthStateChanged(auth, async user => {
+                if(!user) {
+                    adminAppStarted = false;
+                    document.body.classList.remove("afz-admin-authenticated");
+                    document.getElementById("admin-auth-gate").classList.remove("hidden");
+                    return;
+                }
+                try {
+                    await startAdminAppForUser(user);
+                } catch(error) {
+                    const errorEl = document.getElementById("admin-login-error");
+                    errorEl.textContent = error.message || "Akaun pentadbir tidak sah.";
+                    errorEl.classList.remove("hidden");
+                }
+            });
+        });
         let currentSubTab = 'subjek';
         let currentMasterMode = 'kelas';
         let currentGrandTimetableMode = 'guru';
@@ -2007,6 +2111,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         let reliefExemptTeachers = [];
         let reliefAssignmentsData = {};
         let reliefLogsData = [];
+        let portalAbsenceRequests = {};
         let reliefGenerationSettings = {
             teacherMaximums: {},
             excludedClasses: [],
@@ -2530,7 +2635,120 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             }
             return migratedLegacyKeys;
         }
+        function afzPortalNamesMatch(left, right) {
+            return String(left || '').trim().toLocaleLowerCase('ms-MY') ===
+                String(right || '').trim().toLocaleLowerCase('ms-MY');
+        }
+        async function publishTeacherPortalData() {
+            const profilesSnapshot = await getDocs(collection(db, "userProfiles"));
+            const teacherRecords = databaseRecords.senarai_guru || [];
+            const classRecords = databaseRecords.kelas || [];
+            const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
+            const writes = [];
+            profilesSnapshot.forEach(profileSnapshot => {
+                const profile = profileSnapshot.data();
+                if(profile.role !== 'teacher' || profile.active !== true) return;
+                const teacher = teacherRecords.find(item =>
+                    afzPortalNamesMatch(item.code, profile.teacherCode)
+                );
+                if(!teacher) return;
+                const classRecord = profile.className
+                    ? classRecords.find(item => afzPortalNamesMatch(item.name, profile.className))
+                    : classRecords.find(item => afzPortalNamesMatch(item.category, teacher.name));
+                const teacherTimetable = {};
+                days.forEach(day => {
+                    teacherTimetable[day] = {};
+                    Object.keys(generatedTimetableData || {}).forEach(className => {
+                        const slots = generatedTimetableData[className] && generatedTimetableData[className][day];
+                        if(!slots) return;
+                        Object.keys(slots).forEach(slotLabel => {
+                            const cell = slots[slotLabel];
+                            if(cell && (
+                                afzPortalNamesMatch(cell.teacherName, teacher.name) ||
+                                afzPortalNamesMatch(cell.teacherName, teacher.code)
+                            )) {
+                                teacherTimetable[day][slotLabel] = {
+                                    subjectCode: cell.subjectCode || '',
+                                    className
+                                };
+                            }
+                        });
+                    });
+                });
+                const substituteTasks = [];
+                Object.keys(reliefAssignmentsData || {}).forEach(date => {
+                    Object.values(reliefAssignmentsData[date] || {}).forEach(task => {
+                        if(task && (
+                            afzPortalNamesMatch(task.substituteTeacher, teacher.name) ||
+                            afzPortalNamesMatch(task.substituteTeacher, teacher.code)
+                        )) substituteTasks.push({ date, ...task });
+                    });
+                });
+                writes.push(setDoc(doc(db, "teacher_portal", profileSnapshot.id), {
+                    teacherCode: teacher.code,
+                    teacherName: teacher.name,
+                    className: classRecord ? classRecord.name : '',
+                    timeSlotsData,
+                    teacherTimetable,
+                    classTimetable: classRecord ? (generatedTimetableData[classRecord.name] || {}) : {},
+                    substituteTasks,
+                    updatedAt: new Date().toISOString()
+                }));
+            });
+            await Promise.all(writes);
+        }
+        async function updatePortalAbsenceRequestStatuses() {
+            const writes = [];
+            Object.keys(portalAbsenceRequests || {}).forEach(date => {
+                (portalAbsenceRequests[date] || []).forEach(request => {
+                    if(!request.id || request.status === 'dibatalkan') return;
+                    const dayNames = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+                    const dayName = dayNames[new Date(`${date}T00:00:00`).getDay()];
+                    const requestedPeriods = request.scope === 'period'
+                        ? (request.periodLabels || []).map(String)
+                        : null;
+                    const affectedSlots = [];
+                    Object.keys(generatedTimetableData || {}).forEach(className => {
+                        const daySlots = generatedTimetableData[className] && generatedTimetableData[className][dayName];
+                        if(!daySlots) return;
+                        Object.keys(daySlots).forEach(slotLabel => {
+                            const cell = daySlots[slotLabel];
+                            const matchesTeacher = cell && (
+                                afzPortalNamesMatch(cell.teacherName, request.teacherName) ||
+                                afzPortalNamesMatch(cell.teacherName, request.teacherCode)
+                            );
+                            if(!matchesTeacher ||
+                                (requestedPeriods && !requestedPeriods.includes(String(slotLabel))) ||
+                                reliefGenerationSettings.excludedClasses.includes(className) ||
+                                reliefGenerationSettings.excludedPeriods.includes(String(slotLabel))) return;
+                            affectedSlots.push(`${className}_${slotLabel}`);
+                        });
+                    });
+                    const assignedCount = affectedSlots.filter(slotKey =>
+                        reliefAssignmentsData[date] &&
+                        reliefAssignmentsData[date][slotKey] &&
+                        reliefAssignmentsData[date][slotKey].substituteTeacher
+                    ).length;
+                    const status = affectedSlots.length > 0 && assignedCount === affectedSlots.length
+                        ? 'ditugaskan'
+                        : assignedCount > 0 ? 'diproses' : 'menunggu';
+                    if(status !== request.status) {
+                        writes.push(updateDoc(doc(db, "teacher_absence_requests", request.id), {
+                            status,
+                            updatedAt: new Date().toISOString()
+                        }));
+                        request.status = status;
+                    }
+                });
+            });
+            await Promise.all(writes);
+        }
         async function saveDatabaseToCloud() {
+            (databaseRecords.senarai_guru || []).forEach(teacher => {
+                if(Object.prototype.hasOwnProperty.call(teacher, 'portalPasswordHash')) {
+                    delete teacher.portalPasswordHash;
+                }
+            });
             syncGMPAllocationsToGuruData();
             localStorage.setItem('school_database', JSON.stringify(databaseRecords));
             localStorage.setItem('school_time_slots', JSON.stringify(timeSlotsData));
@@ -2573,6 +2791,8 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     schoolInfoSettings,
                     updatedAt: new Date().toISOString()
                 });
+                await updatePortalAbsenceRequestStatuses();
+                await publishTeacherPortalData();
                 return true;
             } catch (e) {
                 console.error("Gagal menyimpan data ke pangkalan data awan:", e);
@@ -5621,7 +5841,8 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     }
                 }
             } else {
-                databaseRecords[currentSubTab].push({ id: Date.now(), name, code, category: categoryValue });
+                let newItem = { id: Date.now(), name, code, category: categoryValue };
+                databaseRecords[currentSubTab].push(newItem);
             }
             saveDatabaseToCloud();
             closeDataModal();
@@ -5837,14 +6058,36 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             }
             onReliefDateChange();
         }
-        window.onReliefDateChange = function() {
+        window.onReliefDateChange = async function() {
             let picker = document.getElementById('relief-date-picker');
             let dateStr = picker ? picker.value : '';
             let dayLabelEl = document.getElementById('relief-current-day');
             if(!dateStr) return;
+            if(db) {
+                try {
+                    const requestSnapshot = await getDocs(query(
+                        collection(db, "teacher_absence_requests"),
+                        where("date", "==", dateStr)
+                    ));
+                    portalAbsenceRequests[dateStr] = requestSnapshot.docs.map(item => ({
+                        id: item.id,
+                        ...item.data()
+                    }));
+                } catch(error) {
+                    console.error("Gagal memuat permohonan ketidakhadiran guru:", error);
+                    showCustomAlert("Permohonan ketidakhadiran tidak dapat dimuat. Semak sambungan dan kebenaran Firebase.");
+                    portalAbsenceRequests[dateStr] = [];
+                }
+            }
             reliefAbsentTeachers = Array.isArray(reliefAbsentTeachersByDate[dateStr])
                 ? [...reliefAbsentTeachersByDate[dateStr]]
                 : [];
+            (portalAbsenceRequests[dateStr] || []).forEach(request => {
+                if(request.status === 'dibatalkan') return;
+                if(!reliefAbsentTeachers.includes(request.teacherName)) {
+                    reliefAbsentTeachers.push(request.teacherName);
+                }
+            });
             let dt = new Date(dateStr);
             let dayIndex = dt.getDay();
             let daysNames = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
@@ -6086,6 +6329,12 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         learningSlots.forEach(slot => {
                             let cell = generatedTimetableData[cName][dayName][slot.label];
                             if(cell && cell.teacherName === absentTeacher) {
+                                let portalRequest = (portalAbsenceRequests[dateStr] || []).find(request =>
+                                    request.teacherName === absentTeacher &&
+                                    request.status !== 'dibatalkan'
+                                );
+                                if(portalRequest && portalRequest.scope === 'period' &&
+                                    !(portalRequest.periodLabels || []).includes(String(slot.label))) return;
                                 if(reliefGenerationSettings.excludedClasses.includes(cName) ||
                                    reliefGenerationSettings.excludedPeriods.includes(String(slot.label))) return;
                                 affectedSlots.push({
@@ -6580,14 +6829,6 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 reliefPrintOriginals = null;
             }
         });
-        window.onload = async () => {
-            await firebaseReady;
-            const cloudDataLoaded = await loadDatabaseFromCloud();
-            switchTab('utama');
-            if(!cloudDataLoaded) {
-                showCustomAlert('Data awan belum ditemui atau tidak dapat dicapai. Sistem mungkin memaparkan data pada komputer ini sahaja. Untuk berkongsi data, pastikan Firebase dibenarkan dan gunakan Sandaran JSON jika perlu.');
-            }
-        };
     </script>
 </body>
 </html>
