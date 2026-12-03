@@ -1693,6 +1693,18 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         <p class="text-xs text-slate-500">Urus maklumat sekolah, logo, dan konfigurasi sistem</p>
                     </div>
                 </div>
+                <div class="bg-emerald-50 border border-emerald-200 p-5 rounded-2xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h4 class="font-bold text-[#0b1b3d] text-sm">Kelulusan Akaun Guru</h4>
+                            <p class="mt-1 text-xs text-slate-600">Semak permohonan dan padankan akaun dengan guru berdaftar sebelum meluluskan akses.</p>
+                        </div>
+                        <button type="button" onclick="refreshTeacherApprovalList()" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">Muat Semula</button>
+                    </div>
+                    <div id="teacher-approval-list" class="space-y-3">
+                        <p class="text-xs text-slate-500">Tekan Muat Semula untuk melihat permohonan baharu.</p>
+                    </div>
+                </div>
                 <!-- Modul Maklumat Sekolah (Bahagian Atas) -->
                 <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-4">
                     <div class="flex items-center space-x-3">
@@ -2696,6 +2708,122 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 }));
             });
             await Promise.all(writes);
+        }
+        window.refreshTeacherApprovalList = async function() {
+            const container = document.getElementById('teacher-approval-list');
+            if(!container) return;
+            container.textContent = 'Memuatkan permohonan...';
+            try {
+                const profilesSnapshot = await getDocs(collection(db, 'userProfiles'));
+                const pendingProfiles = [];
+                profilesSnapshot.forEach(snapshot => {
+                    const profile = snapshot.data();
+                    if(profile.role === 'teacher' && profile.active !== true) {
+                        pendingProfiles.push({ uid: snapshot.id, profile });
+                    }
+                });
+                container.replaceChildren();
+                if(pendingProfiles.length === 0) {
+                    const empty = document.createElement('p');
+                    empty.className = 'text-xs text-slate-500';
+                    empty.textContent = 'Tiada permohonan akaun guru yang menunggu kelulusan.';
+                    container.appendChild(empty);
+                    return;
+                }
+                const teacherRecords = databaseRecords.senarai_guru || [];
+                pendingProfiles.forEach(({ uid, profile }) => {
+                    const card = document.createElement('div');
+                    card.className = 'rounded-xl border border-slate-200 bg-white p-4 space-y-3';
+
+                    const identity = document.createElement('p');
+                    identity.className = 'text-sm font-bold text-slate-800';
+                    identity.textContent = `${profile.teacherName || 'Nama belum diberikan'} · ${profile.email || 'E-mel tiada'}`;
+                    card.appendChild(identity);
+
+                    const select = document.createElement('select');
+                    select.className = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-xs';
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.textContent = '-- Padankan dengan guru berdaftar --';
+                    select.appendChild(placeholder);
+                    teacherRecords.forEach((teacher, index) => {
+                        if(!teacher || !teacher.code || !teacher.name) return;
+                        const option = document.createElement('option');
+                        option.value = String(index);
+                        option.textContent = `${teacher.code} — ${teacher.name}`;
+                        select.appendChild(option);
+                    });
+                    card.appendChild(select);
+
+                    const approveButton = document.createElement('button');
+                    approveButton.type = 'button';
+                    approveButton.className = 'rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800';
+                    approveButton.textContent = 'Luluskan Akaun';
+                    approveButton.addEventListener('click', async () => {
+                        approveButton.disabled = true;
+                        try {
+                            await approveTeacherPortalRequest(uid, select.value);
+                            await window.refreshTeacherApprovalList();
+                            showCustomAlert('Akaun guru diluluskan dan data portal telah diterbitkan.');
+                        } catch(error) {
+                            console.error('Kelulusan akaun guru gagal.', error);
+                            showCustomAlert(error.message || 'Kelulusan akaun guru gagal.');
+                            approveButton.disabled = false;
+                        }
+                    });
+                    card.appendChild(approveButton);
+                    container.appendChild(card);
+                });
+            } catch(error) {
+                console.error('Permohonan akaun guru gagal dimuatkan.', error);
+                container.textContent = `Permohonan gagal dimuatkan: ${error.message || 'Ralat Firestore.'}`;
+            }
+        };
+        async function approveTeacherPortalRequest(uid, selectedIndex) {
+            if(selectedIndex === '') throw new Error('Pilih guru berdaftar sebelum meluluskan akaun.');
+            const teacher = (databaseRecords.senarai_guru || [])[Number(selectedIndex)];
+            if(!teacher || !teacher.code || !teacher.name) {
+                throw new Error('Rekod guru yang dipilih tidak sah. Muat semula permohonan dan cuba lagi.');
+            }
+
+            const profilesSnapshot = await getDocs(collection(db, 'userProfiles'));
+            let duplicateProfile = false;
+            profilesSnapshot.forEach(snapshot => {
+                const existing = snapshot.data();
+                if(snapshot.id !== uid && existing.role === 'teacher' && existing.active === true &&
+                    afzPortalNamesMatch(existing.teacherCode, teacher.code)) {
+                    duplicateProfile = true;
+                }
+            });
+            if(duplicateProfile) throw new Error('Guru ini sudah mempunyai akaun portal yang aktif.');
+
+            const profileRef = doc(db, 'userProfiles', uid);
+            const profileSnapshot = await getDoc(profileRef);
+            if(!profileSnapshot.exists()) throw new Error('Permohonan ini tidak lagi wujud. Muat semula senarai.');
+            const profile = profileSnapshot.data();
+            if(profile.role !== 'teacher' || profile.active === true) {
+                throw new Error('Permohonan ini sudah diproses atau bukan akaun guru.');
+            }
+
+            await updateDoc(profileRef, {
+                teacherCode: teacher.code,
+                teacherName: teacher.name,
+                className: '',
+                active: true,
+                status: 'approved',
+                approvedAt: new Date().toISOString(),
+                approvedBy: auth.currentUser.uid
+            });
+            try {
+                await publishTeacherPortalData();
+            } catch(publishError) {
+                try {
+                    await updateDoc(profileRef, { active: false, status: 'pending' });
+                } catch(rollbackError) {
+                    throw new Error(`Jadual portal gagal diterbitkan (${publishError.message || 'ralat tidak diketahui'}) dan akses akaun tidak dapat dikembalikan kepada menunggu (${rollbackError.message || 'ralat tidak diketahui'}).`);
+                }
+                throw new Error(`Kelulusan dibatalkan kerana data portal gagal diterbitkan: ${publishError.message || 'ralat tidak diketahui'}`);
+            }
         }
         async function updatePortalAbsenceRequestStatuses() {
             const writes = [];
