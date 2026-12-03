@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Guru - aFz Jadual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
+        .portal-card { background: white; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
+        .nav-active { background: #0b1b3d !important; color: white !important; }
+        .schedule-cell { min-height: 68px; }
+        @media (max-width: 640px) {
+            .schedule-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .schedule-table { min-width: 760px; }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+        <main class="portal-card w-full max-w-md p-6 sm:p-8">
+            <div class="text-center mb-6">
+                <div class="mx-auto w-16 h-16 rounded-2xl bg-[#0b1b3d] text-white flex items-center justify-center text-2xl font-black shadow-lg">AF</div>
+                <h1 class="mt-4 text-xl font-extrabold text-[#0b1b3d]">Portal Guru</h1>
+                <p class="mt-1 text-sm text-slate-500">Jadual guru, jadual kelas dan guru ganti</p>
+            </div>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="login-id" class="block text-sm font-bold text-slate-700 mb-1">ID Guru / Kod Guru</label>
+                    <input id="login-id" autocomplete="username" required class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-[#0b1b3d]" placeholder="Contoh: ASRI">
+                </div>
+                <div>
+                    <label for="login-password" class="block text-sm font-bold text-slate-700 mb-1">Kata Laluan</label>
+                    <input id="login-password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-[#0b1b3d]" placeholder="Masukkan kata laluan">
+                </div>
+                <button id="login-button" type="submit" class="w-full rounded-xl bg-[#0b1b3d] hover:bg-[#132d60] text-white py-3 font-bold shadow">Log Masuk</button>
+                <p id="login-error" class="hidden text-center text-sm font-semibold text-rose-600"></p>
+            </form>
+        </main>
+    </div>
+
+    <div id="portal-view" class="hidden min-h-screen">
+        <header class="bg-[#0b1b3d] text-white px-4 py-4 sticky top-0 z-40 shadow-lg">
+            <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs text-blue-200">Portal Guru</p>
+                    <h1 id="logged-teacher-name" class="font-extrabold">Guru</h1>
+                </div>
+                <button id="logout-button" type="button" class="rounded-lg border border-blue-300/40 px-3 py-2 text-xs font-bold hover:bg-white/10">Log Keluar</button>
+            </div>
+        </header>
+
+        <nav class="sticky top-[72px] z-30 bg-white border-b border-slate-200 px-3 py-2">
+            <div class="max-w-6xl mx-auto grid grid-cols-3 gap-2">
+                <button data-view="guru" class="portal-nav nav-active rounded-lg px-2 py-2.5 text-xs font-bold text-slate-700">Jadual Guru</button>
+                <button data-view="kelas" class="portal-nav rounded-lg px-2 py-2.5 text-xs font-bold text-slate-700">Jadual Kelas</button>
+                <button data-view="ganti" class="portal-nav rounded-lg px-2 py-2.5 text-xs font-bold text-slate-700">Jadual Ganti</button>
+            </div>
+        </nav>
+
+        <main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-4 pb-24">
+            <section id="view-guru" class="portal-view-section space-y-4">
+                <div class="portal-card p-4 sm:p-5">
+                    <h2 class="text-lg font-extrabold text-[#0b1b3d]">Jadual Guru</h2>
+                    <p id="teacher-schedule-summary" class="mt-1 text-xs text-slate-500"></p>
+                </div>
+                <div id="teacher-schedule" class="portal-card p-2 sm:p-4 schedule-scroll"></div>
+            </section>
+
+            <section id="view-kelas" class="portal-view-section hidden space-y-4">
+                <div class="portal-card p-4 sm:p-5">
+                    <label for="class-select" class="block text-xs font-bold text-slate-700 mb-1">Pilih Kelas</label>
+                    <select id="class-select" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-[#0b1b3d]"></select>
+                </div>
+                <div id="class-schedule" class="portal-card p-2 sm:p-4 schedule-scroll"></div>
+            </section>
+
+            <section id="view-ganti" class="portal-view-section hidden space-y-4">
+                <div class="portal-card p-4 sm:p-5 space-y-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-[#0b1b3d]">Tandakan Ketidakhadiran</h2>
+                        <p class="mt-1 text-xs text-slate-500">Pilih tarikh dan sama ada tidak hadir sehari penuh atau waktu tertentu.</p>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="absence-date" class="block text-xs font-bold text-slate-700 mb-1">Tarikh</label>
+                            <input id="absence-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label for="absence-scope" class="block text-xs font-bold text-slate-700 mb-1">Skop</label>
+                            <select id="absence-scope" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                                <option value="full">Tidak hadir sehari penuh</option>
+                                <option value="period">Waktu tertentu</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="period-selector" class="hidden">
+                        <p class="text-xs font-bold text-slate-700 mb-2">Pilih waktu tidak hadir</p>
+                        <div id="period-options" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                    </div>
+                    <div>
+                        <label for="absence-note" class="block text-xs font-bold text-slate-700 mb-1">Nota / Sebab</label>
+                        <textarea id="absence-note" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Contoh: bercuti, kursus atau mesyuarat"></textarea>
+                    </div>
+                    <button id="submit-absence" type="button" class="w-full rounded-xl bg-rose-600 hover:bg-rose-700 text-white py-3 text-sm font-bold shadow">Hantar Ketidakhadiran</button>
+                </div>
+
+                <div class="portal-card p-4 sm:p-5">
+                    <h2 class="text-base font-extrabold text-[#0b1b3d]">Rekod Ketidakhadiran</h2>
+                    <div id="absence-history" class="mt-3 space-y-2"></div>
+                </div>
+
+                <div class="portal-card p-4 sm:p-5">
+                    <h2 class="text-base font-extrabold text-[#0b1b3d]">Tugasan Guru Ganti Saya</h2>
+                    <div id="substitute-tasks" class="mt-3 space-y-2"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const app = initializeApp({
+            apiKey: "AIzaSyDOJ3y4_vK3cVBTX8TmG_9DmDFvZ25MBkc",
+            authDomain: "sistem-jadual-sekolah.firebaseapp.com",
+            projectId: "sistem-jadual-sekolah",
+            storageBucket: "sistem-jadual-sekolah.firebasestorage.app",
+            messagingSenderId: "548727396573",
+            appId: "1:548727396573:web:7a4a478f15b61ba038a334"
+        });
+        const db = getFirestore(app);
+        const centralRef = doc(db, "sekolah_data", "pusat_data");
+        let cloudData = {};
+        let currentTeacher = null;
+
+        const days = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis"];
+        const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+        }[char]));
+
+        async function sha256(text) {
+            if(window.crypto && window.crypto.subtle) {
+                const bytes = new TextEncoder().encode(text);
+                const digest = await crypto.subtle.digest("SHA-256", bytes);
+                return Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, "0")).join("");
+            }
+            let hash = 0;
+            for(let i = 0; i < text.length; i++) {
+                hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
+            }
+            return `legacy-${String(hash)}`;
+        }
+
+        async function loadCloudData() {
+            const snapshot = await getDoc(centralRef);
+            cloudData = snapshot.exists() ? snapshot.data() : {};
+            return cloudData;
+        }
+
+        function resolveTeacher(identifier) {
+            const list = cloudData.databaseRecords?.senarai_guru || [];
+            const target = String(identifier || "").trim().toLowerCase();
+            return list.find(item =>
+                String(item.code || "").trim().toLowerCase() === target ||
+                String(item.name || "").trim().toLowerCase() === target
+            );
+        }
+
+        function formatTime(time) {
+            if(!time) return "";
+            const [hour, minute] = time.split(":").map(Number);
+            const suffix = hour >= 12 ? "pm" : "am";
+            const displayHour = hour % 12 || 12;
+            return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
+        }
+
+        document.getElementById("login-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const button = document.getElementById("login-button");
+            const error = document.getElementById("login-error");
+            const loginId = document.getElementById("login-id").value.trim();
+            const password = document.getElementById("login-password").value;
+            button.disabled = true;
+            button.textContent = "Memuat...";
+            error.classList.add("hidden");
+            try {
+                await loadCloudData();
+                const teacher = resolveTeacher(loginId);
+                if(!teacher || !teacher.portalPasswordHash) throw new Error("Akaun portal belum disediakan oleh pentadbir.");
+                const passwordHash = await sha256(password);
+                if(passwordHash !== teacher.portalPasswordHash) throw new Error("ID atau kata laluan tidak sah.");
+                currentTeacher = teacher;
+                sessionStorage.setItem("afzPortalTeacherCode", teacher.code);
+                openPortal();
+            } catch (cause) {
+                error.textContent = cause.message || "Log masuk gagal.";
+                error.classList.remove("hidden");
+            } finally {
+                button.disabled = false;
+                button.textContent = "Log Masuk";
+            }
+        });
+
+        document.getElementById("logout-button").addEventListener("click", () => {
+            sessionStorage.removeItem("afzPortalTeacherCode");
+            currentTeacher = null;
+            location.reload();
+        });
+
+        async function openPortal() {
+            document.getElementById("login-view").classList.add("hidden");
+            document.getElementById("portal-view").classList.remove("hidden");
+            document.getElementById("logged-teacher-name").textContent =
+                `${currentTeacher.name} (${currentTeacher.code})`;
+            preparePeriodOptions();
+            prepareClassSelect();
+            renderTeacherSchedule();
+            renderClassSchedule();
+            renderAbsenceHistory();
+            renderSubstituteTasks();
+            const today = new Date();
+            const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+            document.getElementById("absence-date").value = localDate;
+        }
+
+        document.querySelectorAll(".portal-nav").forEach(button => {
+            button.addEventListener("click", () => {
+                document.querySelectorAll(".portal-nav").forEach(item => item.classList.remove("nav-active"));
+                button.classList.add("nav-active");
+                document.querySelectorAll(".portal-view-section").forEach(section => section.classList.add("hidden"));
+                document.getElementById(`view-${button.dataset.view}`).classList.remove("hidden");
+            });
+        });
+
+        document.getElementById("absence-scope").addEventListener("change", event => {
+            document.getElementById("period-selector").classList.toggle("hidden", event.target.value !== "period");
+        });
+
+        document.getElementById("class-select").addEventListener("change", renderClassSchedule);
+
+        function preparePeriodOptions() {
+            const container = document.getElementById("period-options");
+            const slots = (cloudData.timeSlotsData || []).filter(slot => slot.type === "Waktu belajar");
+            container.innerHTML = slots.map(slot =>
+                `<label class="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700">
+                    <input type="checkbox" name="absence-period" value="${escapeHtml(slot.label)}" class="mt-0.5">
+                    <span>Waktu ${escapeHtml(slot.label)}<br><span class="font-normal text-slate-500">${formatTime(slot.start)} - ${formatTime(slot.end)}</span></span>
+                </label>`
+            ).join("");
+        }
+
+        function prepareClassSelect() {
+            const select = document.getElementById("class-select");
+            const classes = cloudData.databaseRecords?.kelas || [];
+            const teacherClasses = classes.filter(item =>
+                String(item.category || "").trim().toLowerCase() === String(currentTeacher.name).trim().toLowerCase()
+            );
+            const selectedValues = teacherClasses.length ? teacherClasses.map(item => item.name) : classes.map(item => item.name);
+            select.innerHTML = selectedValues.map(name =>
+                `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+            ).join("");
+        }
+
+        function renderTable(containerId, mode, target) {
+            const container = document.getElementById(containerId);
+            const slots = cloudData.timeSlotsData || [];
+            const generated = cloudData.generatedTimetableData || {};
+            container.innerHTML = "";
+            if(!target) {
+                container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">Tiada data jadual.</div>`;
+                return;
+            }
+
+            let head = `<th class="border border-slate-300 p-2 bg-slate-100 text-slate-700">HARI</th>`;
+            slots.forEach(slot => {
+                head += `<th class="border border-slate-300 p-2 bg-slate-100 text-slate-700 text-[10px] whitespace-nowrap">
+                    <div>${escapeHtml(slot.label)}</div><div class="text-slate-500">${formatTime(slot.start)} - ${formatTime(slot.end)}</div>
+                </th>`;
+            });
+
+            let body = "";
+            days.forEach(day => {
+                let row = `<td class="border border-slate-300 p-2 font-bold bg-slate-50 text-slate-700">${day}</td>`;
+                slots.forEach(slot => {
+                    if(slot.type === "Rehat") {
+                        row += `<td class="border border-slate-300 p-2 text-center bg-slate-100 text-slate-400 font-bold text-[10px]">REHAT</td>`;
+                        return;
+                    }
+                    let found = null;
+                    if(mode === "kelas") {
+                        found = generated[target]?.[day]?.[slot.label] || null;
+                    } else {
+                        for(const className of Object.keys(generated)) {
+                            const cell = generated[className]?.[day]?.[slot.label];
+                            if(!cell) continue;
+                            const assignedCode = String(cell.teacherName || "").trim().toLowerCase();
+                            if(assignedCode === String(currentTeacher.code || "").trim().toLowerCase() ||
+                               assignedCode === String(currentTeacher.name || "").trim().toLowerCase()) {
+                                found = { subjectCode: cell.subjectCode, teacherName: className };
+                                break;
+                            }
+                        }
+                    }
+                    if(found) {
+                        if(mode === "kelas") {
+                            const teacher = resolveTeacher(found.teacherName);
+                            row += `<td class="border border-slate-300 p-2 schedule-cell text-center">
+                                <div class="font-bold text-[#0b1b3d]">${escapeHtml(found.subjectCode)}</div>
+                                <div class="mt-1 text-[10px] text-slate-500">${escapeHtml(teacher?.code || found.teacherName)}</div>
+                            </td>`;
+                        } else {
+                            row += `<td class="border border-slate-300 p-2 schedule-cell text-center">
+                                <div class="font-bold text-[#0b1b3d]">${escapeHtml(found.subjectCode)}</div>
+                                <div class="mt-1 text-[10px] text-slate-500">${escapeHtml(found.teacherName)}</div>
+                            </td>`;
+                        }
+                    } else {
+                        row += `<td class="border border-slate-300 p-2 schedule-cell text-center text-slate-400">-</td>`;
+                    }
+                });
+                body += `<tr>${row}</tr>`;
+            });
+            container.innerHTML = `<div class="overflow-x-auto"><table class="schedule-table w-full border-collapse text-xs text-center">${`<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`}</table></div>`;
+        }
+
+        function renderTeacherSchedule() {
+            document.getElementById("teacher-schedule-summary").textContent =
+                `Jadual mingguan untuk ${currentTeacher.name} (${currentTeacher.code})`;
+            renderTable("teacher-schedule", "guru", currentTeacher.name);
+        }
+
+        function renderClassSchedule() {
+            const target = document.getElementById("class-select").value;
+            renderTable("class-schedule", "kelas", target);
+        }
+
+        document.getElementById("submit-absence").addEventListener("click", async event => {
+            const date = document.getElementById("absence-date").value;
+            const scope = document.getElementById("absence-scope").value;
+            const note = document.getElementById("absence-note").value.trim();
+            if(!date) return alert("Sila pilih tarikh.");
+            const periodLabels = scope === "period"
+                ? Array.from(document.querySelectorAll('input[name="absence-period"]:checked')).map(input => input.value)
+                : [];
+            if(scope === "period" && periodLabels.length === 0) return alert("Sila pilih sekurang-kurangnya satu waktu.");
+            event.currentTarget.disabled = true;
+            try {
+                await loadCloudData();
+                const requests = cloudData.portalAbsenceRequests && typeof cloudData.portalAbsenceRequests === "object"
+                    ? JSON.parse(JSON.stringify(cloudData.portalAbsenceRequests))
+                    : {};
+                if(!Array.isArray(requests[date])) requests[date] = [];
+                const existing = requests[date].findIndex(request =>
+                    request.teacherCode === currentTeacher.code && request.status !== "dibatalkan"
+                );
+                const request = {
+                    id: existing >= 0 ? requests[date][existing].id : `${Date.now()}-${currentTeacher.code}`,
+                    teacherCode: currentTeacher.code,
+                    teacherName: currentTeacher.name,
+                    date,
+                    scope,
+                    periodLabels,
+                    note,
+                    status: "menunggu",
+                    updatedAt: new Date().toISOString()
+                };
+                if(existing >= 0) requests[date][existing] = request;
+                else requests[date].push(request);
+                await setDoc(centralRef, { portalAbsenceRequests: requests, updatedAt: new Date().toISOString() }, { merge: true });
+                cloudData.portalAbsenceRequests = requests;
+                document.getElementById("absence-note").value = "";
+                document.querySelectorAll('input[name="absence-period"]').forEach(input => input.checked = false);
+                renderAbsenceHistory();
+                alert("Ketidakhadiran berjaya dihantar kepada pentadbir.");
+            } catch (error) {
+                alert(`Tidak dapat menghantar rekod: ${error.message}`);
+            } finally {
+                event.currentTarget.disabled = false;
+            }
+        });
+
+        function renderAbsenceHistory() {
+            const container = document.getElementById("absence-history");
+            const allRequests = Object.entries(cloudData.portalAbsenceRequests || {}).flatMap(([date, requests]) =>
+                (requests || []).filter(request => request.teacherCode === currentTeacher.code).map(request => ({ ...request, date }))
+            ).sort((a, b) => b.date.localeCompare(a.date));
+            if(allRequests.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-400">Belum ada rekod ketidakhadiran.</p>`;
+                return;
+            }
+            container.innerHTML = allRequests.map(request => {
+                const scopeText = request.scope === "period"
+                    ? `Waktu: ${(request.periodLabels || []).join(", ") || "-"}`
+                    : "Sehari penuh";
+                const cancelled = request.status === "dibatalkan";
+                return `<div class="rounded-xl border ${cancelled ? "border-slate-200 bg-slate-50" : "border-rose-200 bg-rose-50"} p-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-sm font-bold text-[#0b1b3d]">${escapeHtml(request.date)} - ${scopeText}</div>
+                            <div class="mt-1 text-xs text-slate-600">${escapeHtml(request.note || "-")}</div>
+                            <div class="mt-1 text-[11px] font-bold ${cancelled ? "text-slate-500" : "text-rose-700"}">Status: ${escapeHtml(request.status || "menunggu")}</div>
+                        </div>
+                        ${cancelled ? "" : `<button type="button" data-cancel-request="${escapeHtml(request.id)}" class="shrink-0 rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700">Batalkan</button>`}
+                    </div>
+                </div>`;
+            }).join("");
+            container.querySelectorAll("[data-cancel-request]").forEach(button => {
+                button.addEventListener("click", () => cancelAbsence(button.dataset.cancelRequest));
+            });
+        }
+
+        async function cancelAbsence(requestId) {
+            if(!confirm("Batalkan rekod ketidakhadiran ini?")) return;
+            await loadCloudData();
+            const requests = JSON.parse(JSON.stringify(cloudData.portalAbsenceRequests || {}));
+            for(const date of Object.keys(requests)) {
+                requests[date] = (requests[date] || []).map(request =>
+                    request.id === requestId ? { ...request, status: "dibatalkan", updatedAt: new Date().toISOString() } : request
+                );
+            }
+            await setDoc(centralRef, { portalAbsenceRequests: requests, updatedAt: new Date().toISOString() }, { merge: true });
+            cloudData.portalAbsenceRequests = requests;
+            renderAbsenceHistory();
+        }
+
+        function renderSubstituteTasks() {
+            const container = document.getElementById("substitute-tasks");
+            const assignments = cloudData.reliefAssignmentsData || {};
+            const tasks = [];
+            Object.entries(assignments).forEach(([date, slots]) => {
+                Object.values(slots || {}).forEach(slot => {
+                    if(String(slot.substituteTeacher || "").trim().toLowerCase() === String(currentTeacher.name).trim().toLowerCase() ||
+                       String(slot.substituteTeacher || "").trim().toLowerCase() === String(currentTeacher.code).trim().toLowerCase()) {
+                        tasks.push({ date, ...slot });
+                    }
+                });
+            });
+            tasks.sort((a, b) => b.date.localeCompare(a.date));
+            if(tasks.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-400">Belum ada tugasan guru ganti.</p>`;
+                return;
+            }
+            container.innerHTML = tasks.map(task =>
+                `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                    <div class="text-sm font-bold text-[#0b1b3d]">${escapeHtml(task.date)} - Waktu ${escapeHtml(task.slotLabel)}</div>
+                    <div class="mt-1 text-xs text-slate-600">Kelas: ${escapeHtml(task.className)} | Subjek: ${escapeHtml(task.subjectCode)} | Guru asal: ${escapeHtml(task.absentTeacher)}</div>
+                </div>`
+            ).join("");
+        }
+
+        const savedCode = sessionStorage.getItem("afzPortalTeacherCode");
+        if(savedCode) {
+            loadCloudData().then(() => {
+                currentTeacher = resolveTeacher(savedCode);
+                if(currentTeacher) openPortal();
+            }).catch(() => {});
+        }
+    </script>
+</body>
+</html>
