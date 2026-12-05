@@ -8,7 +8,19 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
-
+        .login-brand-logo { color: #0b1b3d; font-size: 3.5rem; font-weight: 900; letter-spacing: -.08em; line-height: 1; }
+        .login-brand-name { margin-top: .35rem; color: #0b1b3d; font-size: 1.05rem; font-weight: 800; }
+        .login-field-wrap { position: relative; }
+        .login-field-wrap input { padding-right: 3.25rem; }
+        .login-eye {
+            position: absolute; top: 50%; right: .6rem; display: inline-flex;
+            width: 2rem; height: 2rem; align-items: center; justify-content: center;
+            padding: 0; border: 0; border-radius: 9999px; background: transparent;
+            color: #64748b; transform: translateY(-50%);
+        }
+        .login-eye:hover { background: #e2e8f0; color: #0b1b3d; }
+        .login-eye svg { width: 1.2rem; height: 1.2rem; }
+        #login-email.login-email-hidden { -webkit-text-security: disc; text-security: disc; }
         .portal-card { background: white; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
         .nav-active { background: #0b1b3d !important; color: white !important; }
         .schedule-cell { min-height: 68px; }
@@ -16,6 +28,7 @@
         @media (max-width: 640px) {
             .schedule-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
             .schedule-table { min-width: 760px; }
+            .login-brand-logo { font-size: 3rem; }
         }
     </style>
 </head>
@@ -23,18 +36,28 @@
     <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
         <main class="portal-card w-full max-w-md p-6 sm:p-8">
             <div class="text-center mb-6">
-                <div class="mx-auto w-16 h-16 rounded-2xl bg-[#0b1b3d] text-white flex items-center justify-center text-2xl font-black shadow-lg">AF</div>
+                <div class="login-brand-logo" aria-label="aFz">aFz</div>
+                <div class="login-brand-name">Jadual Waktu &amp; Guru Ganti</div>
                 <h1 class="mt-4 text-xl font-extrabold text-[#0b1b3d]">Portal Guru</h1>
-                <p class="mt-1 text-sm text-slate-500">Jadual guru, jadual kelas dan guru ganti</p>
             </div>
             <form id="login-form" class="space-y-4">
                 <div>
                     <label for="login-email" class="block text-sm font-bold text-slate-700 mb-1">E-mel guru</label>
-                    <input id="login-email" type="email" autocomplete="username" required class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-[#0b1b3d]" placeholder="nama@contoh.com">
+                    <div class="login-field-wrap">
+                        <input id="login-email" type="email" autocomplete="username" required class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-[#0b1b3d]" placeholder="nama@contoh.com">
+                        <button class="login-eye" type="button" data-toggle-visibility="login-email" aria-label="Sembunyikan e-mel" title="Sembunyikan e-mel">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="login-eye-slash hidden" d="m3 3 18 18"></path></svg>
+                        </button>
+                    </div>
                 </div>
                 <div>
                     <label for="login-password" class="block text-sm font-bold text-slate-700 mb-1">Kata Laluan</label>
-                    <input id="login-password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-[#0b1b3d]" placeholder="Masukkan kata laluan">
+                    <div class="login-field-wrap">
+                        <input id="login-password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-[#0b1b3d]" placeholder="Masukkan kata laluan">
+                        <button class="login-eye" type="button" data-toggle-visibility="login-password" aria-label="Papar kata laluan" title="Papar kata laluan">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="login-eye-slash" d="m3 3 18 18"></path></svg>
+                        </button>
+                    </div>
                 </div>
                 <button id="login-button" type="submit" class="w-full rounded-xl bg-[#0b1b3d] hover:bg-[#132d60] text-white py-3 font-bold shadow">Log Masuk</button>
                 <p id="login-error" class="hidden text-center text-sm font-semibold text-rose-600"></p>
@@ -243,6 +266,21 @@
         document.getElementById("portal-dialog-cancel").addEventListener("click", () => closePortalDialog(false));
         document.getElementById("portal-dialog").addEventListener("click", event => {
             if(event.target.id === "portal-dialog") closePortalDialog(false);
+        });
+        document.querySelectorAll("[data-toggle-visibility]").forEach(button => {
+            button.addEventListener("click", () => {
+                const input = document.getElementById(button.dataset.toggleVisibility);
+                if(!input) return;
+                const isEmail = input.type === "email";
+                if(isEmail) input.classList.toggle("login-email-hidden");
+                else input.type = input.type === "password" ? "text" : "password";
+                const isHidden = isEmail
+                    ? input.classList.contains("login-email-hidden")
+                    : input.type === "password";
+                button.querySelector(".login-eye-slash").classList.toggle("hidden", !isHidden);
+                button.setAttribute("aria-label", `${isHidden ? "Papar" : "Sembunyikan"} ${isEmail ? "e-mel" : "kata laluan"}`);
+                button.title = button.getAttribute("aria-label");
+            });
         });
         document.addEventListener("keydown", event => {
             if(event.key === "Escape" && !document.getElementById("portal-dialog").classList.contains("hidden")) {
