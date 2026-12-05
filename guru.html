@@ -11,6 +11,7 @@
         .portal-card { background: white; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
         .nav-active { background: #0b1b3d !important; color: white !important; }
         .schedule-cell { min-height: 68px; }
+        .period-option-selected { background-color: #ffe4e6; border-color: #fda4af; }
         @media (max-width: 640px) {
             .schedule-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
             .schedule-table { min-width: 760px; }
@@ -472,6 +473,12 @@
             document.getElementById("period-selector").classList.toggle("hidden", event.target.value !== "period");
         });
 
+        document.getElementById("period-options").addEventListener("change", event => {
+            const checkbox = event.target.closest('input[name="absence-period"]');
+            if(!checkbox) return;
+            checkbox.closest("label").classList.toggle("period-option-selected", checkbox.checked);
+        });
+
         document.getElementById("class-picker-button").addEventListener("click", () => {
             const button = document.getElementById("class-picker-button");
             const options = document.getElementById("class-picker-options");
@@ -502,8 +509,8 @@
             const container = document.getElementById("period-options");
             const slots = (cloudData.timeSlotsData || []).filter(slot => slot.type === "Waktu belajar");
             container.innerHTML = slots.map(slot =>
-                `<label class="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700">
-                    <input type="checkbox" name="absence-period" value="${escapeHtml(slot.label)}" class="mt-0.5">
+                `<label class="flex min-h-[72px] cursor-pointer items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-700 transition-colors">
+                    <input type="checkbox" name="absence-period" value="${escapeHtml(slot.label)}" class="mt-0.5 accent-rose-600">
                     <span>Waktu ${escapeHtml(slot.label)}<br><span class="font-normal text-slate-500">${formatTime(slot.start)} - ${formatTime(slot.end)}</span></span>
                 </label>`
             ).join("");
@@ -638,7 +645,10 @@
                     await setDoc(requestRef, request);
                 }
                 document.getElementById("absence-note").value = "";
-                document.querySelectorAll('input[name="absence-period"]').forEach(input => input.checked = false);
+                document.querySelectorAll('input[name="absence-period"]').forEach(input => {
+                    input.checked = false;
+                    input.closest("label").classList.remove("period-option-selected");
+                });
                 await renderAbsenceHistory();
                 await showPortalDialog("Ketidakhadiran berjaya dihantar kepada pentadbir.");
             } catch (error) {
