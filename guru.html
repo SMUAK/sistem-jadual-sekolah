@@ -100,8 +100,14 @@
 
             <section id="view-kelas" class="portal-view-section hidden space-y-4">
                 <div class="portal-card p-4 sm:p-5">
-                    <label for="class-select" class="block text-xs font-bold text-slate-700 mb-1">Pilih Kelas</label>
-                    <select id="class-select" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-[#0b1b3d]"></select>
+                    <p class="block text-xs font-bold text-slate-700 mb-1">Pilih Kelas</p>
+                    <div class="relative">
+                        <button id="class-picker-button" type="button" class="w-full flex items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-left text-sm font-bold text-[#0b1b3d] disabled:cursor-not-allowed disabled:opacity-60" aria-haspopup="listbox" aria-expanded="false">
+                            <span id="class-picker-label">Memuatkan kelas...</span>
+                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+                        </button>
+                        <div id="class-picker-options" class="absolute left-0 right-0 top-full z-20 mt-1 hidden max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl" role="listbox" aria-label="Pilihan kelas"></div>
+                    </div>
                 </div>
                 <div id="class-schedule" class="portal-card p-2 sm:p-4 schedule-scroll"></div>
             </section>
@@ -149,6 +155,18 @@
         </main>
     </div>
 
+    <div id="portal-dialog" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950/50 p-4" role="presentation">
+        <section class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="portal-dialog-title" aria-describedby="portal-dialog-message">
+            <h2 id="portal-dialog-title" class="text-lg font-extrabold text-[#0b1b3d]">Makluman Sistem</h2>
+            <p id="portal-dialog-message" class="mt-3 whitespace-pre-line text-sm text-slate-600"></p>
+            <p class="mt-3 text-[9px] text-slate-400">aFz Jadual Waktu &amp; Guru Ganti</p>
+            <div class="mt-5 flex justify-end gap-2">
+                <button id="portal-dialog-cancel" type="button" class="hidden rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">Batal</button>
+                <button id="portal-dialog-ok" type="button" class="rounded-lg bg-[#0b1b3d] px-4 py-2 text-sm font-bold text-white">OK</button>
+            </div>
+        </section>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, getDocs, getDocsFromServer, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -167,11 +185,47 @@
         let cloudData = {};
         let currentTeacher = null;
         let absenceRequestsCache = [];
+        let selectedClassName = "";
+        let dialogResolver = null;
 
         const days = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis"];
         const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
             "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
         }[char]));
+
+        function showPortalDialog(message, confirm = false) {
+            const dialog = document.getElementById("portal-dialog");
+            const cancelButton = document.getElementById("portal-dialog-cancel");
+            document.getElementById("portal-dialog-message").textContent = message;
+            cancelButton.classList.toggle("hidden", !confirm);
+            dialog.classList.remove("hidden");
+            dialog.classList.add("flex");
+            document.getElementById("portal-dialog-ok").focus();
+            return new Promise(resolve => {
+                dialogResolver = resolve;
+            });
+        }
+
+        function closePortalDialog(result) {
+            const dialog = document.getElementById("portal-dialog");
+            dialog.classList.add("hidden");
+            dialog.classList.remove("flex");
+            if(dialogResolver) {
+                dialogResolver(result);
+                dialogResolver = null;
+            }
+        }
+
+        document.getElementById("portal-dialog-ok").addEventListener("click", () => closePortalDialog(true));
+        document.getElementById("portal-dialog-cancel").addEventListener("click", () => closePortalDialog(false));
+        document.getElementById("portal-dialog").addEventListener("click", event => {
+            if(event.target.id === "portal-dialog") closePortalDialog(false);
+        });
+        document.addEventListener("keydown", event => {
+            if(event.key === "Escape" && !document.getElementById("portal-dialog").classList.contains("hidden")) {
+                closePortalDialog(false);
+            }
+        });
 
         async function loadTeacherPortal(uid) {
             const snapshot = await getDocFromServer(doc(db, "teacher_portal", uid));
@@ -361,7 +415,7 @@
 
         document.getElementById("logout-button").addEventListener("click", () => {
             signOut(auth).then(() => location.reload()).catch(error => {
-                alert(`Tidak dapat log keluar: ${error.message}`);
+                showPortalDialog(`Tidak dapat log keluar: ${error.message}`);
             });
         });
 
@@ -382,7 +436,7 @@
                 await renderAbsenceHistory();
                 renderSubstituteTasks();
             } catch(error) {
-                alert(`Tidak dapat memuat semula data: ${error.message}`);
+                showPortalDialog(`Tidak dapat memuat semula data: ${error.message}`);
             } finally {
                 icon.classList.remove("animate-spin");
                 button.disabled = false;
@@ -418,7 +472,31 @@
             document.getElementById("period-selector").classList.toggle("hidden", event.target.value !== "period");
         });
 
-        document.getElementById("class-select").addEventListener("change", renderClassSchedule);
+        document.getElementById("class-picker-button").addEventListener("click", () => {
+            const button = document.getElementById("class-picker-button");
+            const options = document.getElementById("class-picker-options");
+            const isOpen = button.getAttribute("aria-expanded") === "true";
+            button.setAttribute("aria-expanded", String(!isOpen));
+            options.classList.toggle("hidden", isOpen);
+        });
+
+        document.getElementById("class-picker-options").addEventListener("click", event => {
+            const option = event.target.closest("[data-class-name]");
+            if(!option) return;
+            selectedClassName = option.dataset.className;
+            document.getElementById("class-picker-label").textContent = selectedClassName;
+            document.getElementById("class-picker-options").classList.add("hidden");
+            document.getElementById("class-picker-button").setAttribute("aria-expanded", "false");
+            prepareClassSelect();
+            renderClassSchedule();
+        });
+        document.addEventListener("click", event => {
+            const picker = document.getElementById("class-picker-button").parentElement;
+            if(!picker.contains(event.target)) {
+                document.getElementById("class-picker-options").classList.add("hidden");
+                document.getElementById("class-picker-button").setAttribute("aria-expanded", "false");
+            }
+        });
 
         function preparePeriodOptions() {
             const container = document.getElementById("period-options");
@@ -432,19 +510,26 @@
         }
 
         function prepareClassSelect() {
-            const select = document.getElementById("class-select");
+            const button = document.getElementById("class-picker-button");
+            const label = document.getElementById("class-picker-label");
+            const options = document.getElementById("class-picker-options");
             const classes = cloudData.classTimetables || [];
             if(classes.length === 0) {
-                select.innerHTML = `<option value="">Tiada jadual kelas diterbitkan</option>`;
-                select.disabled = true;
+                selectedClassName = "";
+                label.textContent = "Tiada jadual kelas diterbitkan";
+                options.innerHTML = "";
+                button.disabled = true;
                 return;
             }
-            select.disabled = false;
-            const selectedClass = classes.some(item => item.name === cloudData.className)
-                ? cloudData.className
-                : classes[0].name;
-            select.innerHTML = classes.map(item =>
-                `<option value="${escapeHtml(item.name)}"${item.name === selectedClass ? " selected" : ""}>${escapeHtml(item.name)}</option>`
+            button.disabled = false;
+            if(!classes.some(item => item.name === selectedClassName)) {
+                selectedClassName = classes.some(item => item.name === cloudData.className)
+                    ? cloudData.className
+                    : classes[0].name;
+            }
+            label.textContent = selectedClassName;
+            options.innerHTML = classes.map(item =>
+                `<button type="button" role="option" aria-selected="${item.name === selectedClassName}" data-class-name="${escapeHtml(item.name)}" class="w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${item.name === selectedClassName ? "bg-blue-50 text-[#0b1b3d]" : "text-slate-700 hover:bg-slate-50"}">${escapeHtml(item.name)}</button>`
             ).join("");
         }
 
@@ -506,7 +591,7 @@
         }
 
         function renderClassSchedule() {
-            const target = document.getElementById("class-select").value;
+            const target = selectedClassName;
             const selectedClass = (cloudData.classTimetables || []).find(item => item.name === target);
             renderTable("class-schedule", "kelas", target, selectedClass ? selectedClass.timetable : null);
         }
@@ -515,11 +600,11 @@
             const date = document.getElementById("absence-date").value;
             const scope = document.getElementById("absence-scope").value;
             const note = document.getElementById("absence-note").value.trim();
-            if(!date) return alert("Sila pilih tarikh.");
+            if(!date) return showPortalDialog("Sila pilih tarikh.");
             const periodLabels = scope === "period"
                 ? Array.from(document.querySelectorAll('input[name="absence-period"]:checked')).map(input => input.value)
                 : [];
-            if(scope === "period" && periodLabels.length === 0) return alert("Sila pilih sekurang-kurangnya satu waktu.");
+            if(scope === "period" && periodLabels.length === 0) return showPortalDialog("Sila pilih sekurang-kurangnya satu waktu.");
             const submitButton = event.currentTarget;
             submitButton.disabled = true;
             try {
@@ -555,9 +640,9 @@
                 document.getElementById("absence-note").value = "";
                 document.querySelectorAll('input[name="absence-period"]').forEach(input => input.checked = false);
                 await renderAbsenceHistory();
-                alert("Ketidakhadiran berjaya dihantar kepada pentadbir.");
+                await showPortalDialog("Ketidakhadiran berjaya dihantar kepada pentadbir.");
             } catch (error) {
-                alert(`Tidak dapat menghantar rekod: ${error.message}`);
+                await showPortalDialog(`Tidak dapat menghantar rekod: ${error.message}`);
             } finally {
                 submitButton.disabled = false;
             }
@@ -611,7 +696,7 @@
         }
 
         async function cancelAbsence(requestId) {
-            if(!confirm("Batalkan rekod ketidakhadiran ini?")) return;
+            if(!await showPortalDialog("Batalkan rekod ketidakhadiran ini?", true)) return;
             try {
                 await updateDoc(doc(db, "teacher_absence_requests", requestId), {
                     status: "dibatalkan",
@@ -619,17 +704,17 @@
                 });
                 await renderAbsenceHistory();
             } catch(error) {
-                alert(`Tidak dapat membatalkan rekod: ${error.message}`);
+                await showPortalDialog(`Tidak dapat membatalkan rekod: ${error.message}`);
             }
         }
 
         async function deleteAbsence(requestId) {
-            if(!confirm("Hapus rekod ketidakhadiran ini daripada senarai?")) return;
+            if(!await showPortalDialog("Hapus rekod ketidakhadiran ini daripada senarai?", true)) return;
             try {
                 await deleteDoc(doc(db, "teacher_absence_requests", requestId));
                 await renderAbsenceHistory();
             } catch(error) {
-                alert(`Tidak dapat menghapus rekod: ${error.message}`);
+                await showPortalDialog(`Tidak dapat menghapus rekod: ${error.message}`);
             }
         }
 
