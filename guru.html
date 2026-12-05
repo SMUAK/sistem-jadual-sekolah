@@ -8,6 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
+
         .portal-card { background: white; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
         .nav-active { background: #0b1b3d !important; color: white !important; }
         .schedule-cell { min-height: 68px; }
@@ -208,6 +209,7 @@
         let absenceRequestsCache = [];
         let selectedClassName = "";
         let dialogResolver = null;
+        let substituteTaskExpiryTimer = null;
 
         const days = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis"];
         const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -300,6 +302,13 @@
             const [year, month, day] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])];
             const localDate = new Date(year, month, day);
             return ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"][localDate.getDay()] || "";
+        }
+
+        function getLocalDateString(date = new Date()) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, "0");
+            const day = String(date.getDate()).padStart(2, "0");
+            return `${year}-${month}-${day}`;
         }
 
         function getTaskTime(task) {
@@ -485,20 +494,38 @@
             renderClassSchedule();
             await renderAbsenceHistory();
             renderSubstituteTasks();
-            const today = new Date();
-            const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
-            document.getElementById("absence-date").value = localDate;
+            document.getElementById("absence-date").value = getLocalDateString();
             document.getElementById("login-view").classList.add("hidden");
             document.getElementById("portal-view").classList.remove("hidden");
+            history.pushState({ portalBack: true }, "", location.href);
+            scheduleSubstituteTaskRefresh();
+        }
+
+        function setPortalView(view) {
+            document.querySelectorAll(".portal-nav").forEach(button => {
+                button.classList.toggle("nav-active", button.dataset.view === view);
+            });
+            document.querySelectorAll(".portal-view-section").forEach(section => {
+                section.classList.toggle("hidden", section.id !== `view-${view}`);
+            });
         }
 
         document.querySelectorAll(".portal-nav").forEach(button => {
             button.addEventListener("click", () => {
-                document.querySelectorAll(".portal-nav").forEach(item => item.classList.remove("nav-active"));
-                button.classList.add("nav-active");
-                document.querySelectorAll(".portal-view-section").forEach(section => section.classList.add("hidden"));
-                document.getElementById(`view-${button.dataset.view}`).classList.remove("hidden");
+                setPortalView(button.dataset.view);
             });
+        });
+
+        window.addEventListener("popstate", () => {
+            if(currentTeacher && !document.getElementById("portal-view").classList.contains("hidden")) {
+                setPortalView("guru");
+            }
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            if(!document.hidden && !document.getElementById("portal-view").classList.contains("hidden")) {
+                renderSubstituteTasks();
+            }
         });
 
         document.getElementById("absence-scope-button").addEventListener("click", () => {
@@ -790,8 +817,10 @@
 
         function renderSubstituteTasks() {
             const container = document.getElementById("substitute-tasks");
-            const tasks = cloudData.substituteTasks || [];
-            tasks.sort((a, b) => b.date.localeCompare(a.date));
+            const today = getLocalDateString();
+            const tasks = (cloudData.substituteTasks || [])
+                .filter(task => task && (!task.date || typeof task.date !== "string" || task.date >= today))
+                .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
             if(tasks.length === 0) {
                 container.innerHTML = `<p class="text-sm text-slate-400">Belum ada tugasan guru ganti.</p>`;
                 return;
@@ -807,6 +836,16 @@
                     <div class="mt-1 text-xs text-slate-600">Kelas: ${escapeHtml(task.className)} | Subjek: ${escapeHtml(task.subjectCode)} | Guru asal: ${escapeHtml(task.absentTeacher)}</div>
                 </div>`;
             }).join("");
+        }
+
+        function scheduleSubstituteTaskRefresh() {
+            if(substituteTaskExpiryTimer !== null) clearTimeout(substituteTaskExpiryTimer);
+            const now = new Date();
+            const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            substituteTaskExpiryTimer = setTimeout(() => {
+                renderSubstituteTasks();
+                scheduleSubstituteTaskRefresh();
+            }, nextMidnight.getTime() - now.getTime());
         }
 
     </script>
