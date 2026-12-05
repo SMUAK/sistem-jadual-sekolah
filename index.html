@@ -2871,9 +2871,12 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     const cancelledCount = affectedSlots.filter(slotKey =>
                         dateAssignments[slotKey] && dateAssignments[slotKey].cancelled === true
                     ).length;
+                    const allSlotsCancelled = affectedSlots.length > 0 && cancelledCount === affectedSlots.length;
                     const status = affectedSlots.length > 0 && assignedCount === affectedSlots.length
                         ? 'ditugaskan'
-                        : assignedCount > 0 || cancelledCount > 0 ? 'diproses' : 'menunggu';
+                        : allSlotsCancelled
+                            ? 'dibatalkan_tugasan'
+                            : assignedCount > 0 || cancelledCount > 0 ? 'diproses' : 'menunggu';
                     if(status !== request.status) {
                         writes.push(updateDoc(doc(db, "teacher_absence_requests", request.id), {
                             status,
