@@ -585,6 +585,19 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             border-color: #e2e7ff;
             box-shadow: inset 3px 0 #6366f1;
         }
+        header.app-sidebar nav.glass-nav button.admin-logout-tab,
+        header.app-sidebar nav.glass-nav button.admin-logout-tab:hover {
+            margin-bottom: 8px;
+            color: #b91c1c;
+            background: #fff1f2;
+            border-color: #fecdd3;
+            font-weight: 700;
+        }
+        header.app-sidebar nav.glass-nav button.admin-logout-tab:hover {
+            color: #fff;
+            background: #e11d48;
+            border-color: #e11d48;
+        }
         header.app-sidebar .header-date-badge {
             order: 0;
             flex: 0 0 auto;
@@ -908,7 +921,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 </div>
             </div>
             <nav class="glass-nav flex space-x-1 sm:space-x-2 mt-3 lg:mt-0 overflow-x-auto items-center" aria-label="Navigasi utama">
-                <button onclick="adminSignOut()" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-rose-700 transition">Log Keluar Admin</button>
+                <button onclick="adminSignOut()" class="nav-tab admin-logout-tab px-3 py-1.5 rounded-lg text-xs font-bold transition">Log Keluar Admin</button>
                 <button onclick="switchTab('utama')" id="nav-btn-utama" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-[#132d60] transition" aria-current="page">🏠 Utama</button>
                 <button onclick="switchTab('data')" id="nav-btn-data" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-[#132d60] transition">📂 Data Asas</button>
                 <button onclick="switchTab('waktu')" id="nav-btn-waktu" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-[#132d60] transition">⏱️ Waktu & Rehat</button>
