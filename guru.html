@@ -206,6 +206,15 @@
             return match ? `${match[3]}/${match[2]}/${match[1]}` : String(date);
         }
 
+        function getMalayDay(date) {
+            if(!date) return "";
+            const match = String(date).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if(!match) return "";
+            const [year, month, day] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])];
+            const localDate = new Date(year, month, day);
+            return ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"][localDate.getDay()] || "";
+        }
+
         function getTaskTime(task) {
             if(task.slotTime) return task.slotTime;
             const slot = (cloudData.timeSlotsData || []).find(item =>
@@ -634,8 +643,9 @@
             }
             container.innerHTML = tasks.map(task => {
                 const taskTime = getTaskTime(task);
+                const dayName = getMalayDay(task.date);
                 return `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                    <div class="text-sm font-bold text-[#0b1b3d]">${escapeHtml(formatDisplayDate(task.date))} - Waktu ${escapeHtml(task.slotLabel)}${taskTime ? ` (${escapeHtml(taskTime)})` : ""}</div>
+                    <div class="text-sm font-bold text-[#0b1b3d]">${escapeHtml(formatDisplayDate(task.date))}${dayName ? ` (${escapeHtml(dayName)})` : ""} - Waktu ${escapeHtml(task.slotLabel)}${taskTime ? ` (${escapeHtml(taskTime)})` : ""}</div>
                     <div class="mt-1 text-xs text-slate-600">Kelas: ${escapeHtml(task.className)} | Subjek: ${escapeHtml(task.subjectCode)} | Guru asal: ${escapeHtml(task.absentTeacher)}</div>
                 </div>`;
             }).join("");
