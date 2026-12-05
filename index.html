@@ -6691,6 +6691,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     reliefAssignmentsData[dateStr][slotKey] = {
                         className,
                         slotLabel,
+                        slotTime: item.slotTime,
                         absentTeacher,
                         subjectCode,
                         substituteTeacher: '',
@@ -6729,6 +6730,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                     reliefAssignmentsData[dateStr][slotKey] = {
                         className,
                         slotLabel,
+                        slotTime: `${timeSlotsData.find(slot => String(slot.label) === String(slotLabel))?.start || ""} - ${timeSlotsData.find(slot => String(slot.label) === String(slotLabel))?.end || ""}`.replace(/^\s+-\s+$/, ""),
                         absentTeacher,
                         subjectCode,
                         substituteTeacher: subTeacher,
