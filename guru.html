@@ -11,7 +11,7 @@
         .portal-card { background: white; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
         .nav-active { background: #0b1b3d !important; color: white !important; }
         .schedule-cell { min-height: 68px; }
-        .period-option-selected { background-color: #ffe4e6; border-color: #fda4af; }
+        .period-option-selected { background-color: #ffe4e6 !important; border-color: #fda4af !important; }
         @media (max-width: 640px) {
             .schedule-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
             .schedule-table { min-width: 760px; }
@@ -125,11 +125,12 @@
                             <input id="absence-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
                         </div>
                         <div>
-                            <label for="absence-scope" class="block text-xs font-bold text-slate-700 mb-1">Skop</label>
-                            <select id="absence-scope" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
-                                <option value="full">Tidak hadir sehari penuh</option>
-                                <option value="period">Waktu tertentu</option>
-                            </select>
+                            <label for="absence-scope-button" class="block text-xs font-bold text-slate-700 mb-1">Skop</label>
+                            <input id="absence-scope" type="hidden" value="full">
+                            <button id="absence-scope-button" type="button" class="w-full flex items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-left text-sm text-slate-700" aria-haspopup="dialog" aria-expanded="false">
+                                <span id="absence-scope-label">Tidak hadir sehari penuh</span>
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+                            </button>
                         </div>
                     </div>
                     <div id="period-selector" class="hidden">
@@ -164,6 +165,25 @@
             <div class="mt-5 flex justify-end gap-2">
                 <button id="portal-dialog-cancel" type="button" class="hidden rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">Batal</button>
                 <button id="portal-dialog-ok" type="button" class="rounded-lg bg-[#0b1b3d] px-4 py-2 text-sm font-bold text-white">OK</button>
+            </div>
+        </section>
+    </div>
+
+    <div id="absence-scope-dialog" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/50 p-4" role="presentation">
+        <section class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="absence-scope-dialog-title">
+            <h2 id="absence-scope-dialog-title" class="px-5 pt-5 pb-3 text-base font-extrabold text-[#0b1b3d]">Pilih Skop Ketidakhadiran</h2>
+            <div class="px-3 pb-3" role="radiogroup" aria-label="Skop ketidakhadiran">
+                <button type="button" data-absence-scope-option="full" role="radio" aria-checked="true" class="flex w-full items-center justify-between rounded-xl px-3 py-4 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    <span>Tidak hadir sehari penuh</span>
+                    <span data-scope-indicator="full" class="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#0b1b3d]"><span class="h-2.5 w-2.5 rounded-full bg-[#0b1b3d]"></span></span>
+                </button>
+                <button type="button" data-absence-scope-option="period" role="radio" aria-checked="false" class="flex w-full items-center justify-between rounded-xl px-3 py-4 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    <span>Waktu tertentu</span>
+                    <span data-scope-indicator="period" class="flex h-5 w-5 items-center justify-center rounded-full border-2 border-slate-400"></span>
+                </button>
+            </div>
+            <div class="flex justify-end border-t border-slate-100 p-3">
+                <button id="absence-scope-close" type="button" class="rounded-lg px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100">Tutup</button>
             </div>
         </section>
     </div>
@@ -226,7 +246,19 @@
             if(event.key === "Escape" && !document.getElementById("portal-dialog").classList.contains("hidden")) {
                 closePortalDialog(false);
             }
+            if(event.key === "Escape" && !document.getElementById("absence-scope-dialog").classList.contains("hidden")) {
+                closeAbsenceScopeDialog();
+            }
         });
+
+        function closeAbsenceScopeDialog() {
+            const dialog = document.getElementById("absence-scope-dialog");
+            dialog.classList.add("hidden");
+            dialog.classList.remove("flex");
+            const button = document.getElementById("absence-scope-button");
+            button.setAttribute("aria-expanded", "false");
+            button.focus();
+        }
 
         async function loadTeacherPortal(uid) {
             const snapshot = await getDocFromServer(doc(db, "teacher_portal", uid));
@@ -469,9 +501,37 @@
             });
         });
 
-        document.getElementById("absence-scope").addEventListener("change", event => {
-            document.getElementById("period-selector").classList.toggle("hidden", event.target.value !== "period");
+        document.getElementById("absence-scope-button").addEventListener("click", () => {
+            const dialog = document.getElementById("absence-scope-dialog");
+            dialog.classList.remove("hidden");
+            dialog.classList.add("flex");
+            document.getElementById("absence-scope-button").setAttribute("aria-expanded", "true");
+            dialog.querySelector(`[data-absence-scope-option="${document.getElementById("absence-scope").value}"]`).focus();
         });
+
+        document.getElementById("absence-scope-dialog").addEventListener("click", event => {
+            if(event.target.id === "absence-scope-dialog") {
+                closeAbsenceScopeDialog();
+                return;
+            }
+            const option = event.target.closest("[data-absence-scope-option]");
+            if(!option) return;
+            const scope = option.dataset.absenceScopeOption;
+            document.getElementById("absence-scope").value = scope;
+            document.getElementById("absence-scope-label").textContent =
+                scope === "period" ? "Waktu tertentu" : "Tidak hadir sehari penuh";
+            document.getElementById("period-selector").classList.toggle("hidden", scope !== "period");
+            document.querySelectorAll("[data-absence-scope-option]").forEach(item => {
+                const selected = item.dataset.absenceScopeOption === scope;
+                item.setAttribute("aria-checked", String(selected));
+                const indicator = item.querySelector(`[data-scope-indicator="${item.dataset.absenceScopeOption}"]`);
+                indicator.classList.toggle("border-[#0b1b3d]", selected);
+                indicator.classList.toggle("border-slate-400", !selected);
+                indicator.innerHTML = selected ? '<span class="h-2.5 w-2.5 rounded-full bg-[#0b1b3d]"></span>' : "";
+            });
+            closeAbsenceScopeDialog();
+        });
+        document.getElementById("absence-scope-close").addEventListener("click", closeAbsenceScopeDialog);
 
         document.getElementById("period-options").addEventListener("change", event => {
             const checkbox = event.target.closest('input[name="absence-period"]');
