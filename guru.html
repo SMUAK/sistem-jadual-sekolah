@@ -69,7 +69,15 @@
                     <p class="text-xs text-blue-200">Portal Guru</p>
                     <h1 id="logged-teacher-name" class="font-extrabold">Guru</h1>
                 </div>
-                <button id="logout-button" type="button" class="rounded-lg border border-blue-300/40 px-3 py-2 text-xs font-bold hover:bg-white/10">Log Keluar</button>
+                <div class="flex items-center gap-2">
+                    <button id="refresh-button" type="button" class="rounded-lg border border-blue-300/40 p-2 text-white hover:bg-white/10 disabled:opacity-60" title="Muat semula data" aria-label="Muat semula data">
+                        <svg id="refresh-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5"></path>
+                            <path d="M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"></path>
+                        </svg>
+                    </button>
+                    <button id="logout-button" type="button" class="rounded-lg border border-blue-300/40 px-3 py-2 text-xs font-bold hover:bg-white/10">Log Keluar</button>
+                </div>
             </div>
         </header>
 
@@ -143,7 +151,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, getDocs, getDocsFromServer, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const app = initializeApp({
@@ -166,10 +174,10 @@
         }[char]));
 
         async function loadTeacherPortal(uid) {
-            const snapshot = await getDoc(doc(db, "teacher_portal", uid));
+            const snapshot = await getDocFromServer(doc(db, "teacher_portal", uid));
             if(!snapshot.exists()) throw new Error("Data jadual portal belum diterbitkan oleh pentadbir.");
             cloudData = snapshot.data();
-            const classSnapshot = await getDoc(doc(db, "teacher_portal_classes", "schedule"));
+            const classSnapshot = await getDocFromServer(doc(db, "teacher_portal_classes", "schedule"));
             if(classSnapshot.exists()) {
                 const classes = classSnapshot.data().classes;
                 if(!Array.isArray(classes)) throw new Error("Data jadual kelas portal tidak sah. Sila hubungi pentadbir.");
@@ -190,6 +198,20 @@
             const suffix = hour >= 12 ? "pm" : "am";
             const displayHour = hour % 12 || 12;
             return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
+        }
+
+        function formatDisplayDate(date) {
+            if(!date) return "-";
+            const match = String(date).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            return match ? `${match[3]}/${match[2]}/${match[1]}` : String(date);
+        }
+
+        function getTaskTime(task) {
+            if(task.slotTime) return task.slotTime;
+            const slot = (cloudData.timeSlotsData || []).find(item =>
+                String(item.label) === String(task.slotLabel)
+            );
+            return slot ? `${slot.start || ""} - ${slot.end || ""}`.replace(/^\s+-\s+$/, "") : "";
         }
 
         document.getElementById("login-form").addEventListener("submit", async event => {
@@ -333,6 +355,30 @@
                 alert(`Tidak dapat log keluar: ${error.message}`);
             });
         });
+
+        document.getElementById("refresh-button").addEventListener("click", refreshPortalData);
+
+        async function refreshPortalData() {
+            const button = document.getElementById("refresh-button");
+            const icon = document.getElementById("refresh-icon");
+            if(!currentTeacher) return;
+            button.disabled = true;
+            icon.classList.add("animate-spin");
+            try {
+                await loadTeacherPortal(currentTeacher.uid);
+                preparePeriodOptions();
+                prepareClassSelect();
+                renderTeacherSchedule();
+                renderClassSchedule();
+                await renderAbsenceHistory();
+                renderSubstituteTasks();
+            } catch(error) {
+                alert(`Tidak dapat memuat semula data: ${error.message}`);
+            } finally {
+                icon.classList.remove("animate-spin");
+                button.disabled = false;
+            }
+        }
 
         async function openPortal() {
             document.getElementById("logged-teacher-name").textContent =
@@ -510,7 +556,7 @@
 
         async function renderAbsenceHistory() {
             const container = document.getElementById("absence-history");
-            const snapshot = await getDocs(query(
+            const snapshot = await getDocsFromServer(query(
                 collection(db, "teacher_absence_requests"),
                 where("teacherUid", "==", currentTeacher.uid)
             ));
@@ -536,16 +582,22 @@
                 return `<div class="rounded-xl border ${cancelled ? "border-slate-200 bg-slate-50" : "border-rose-200 bg-rose-50"} p-3">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <div class="text-sm font-bold text-[#0b1b3d]">${escapeHtml(request.date)} - ${scopeText}</div>
+                            <div class="text-sm font-bold text-[#0b1b3d]">${escapeHtml(formatDisplayDate(request.date))} - ${scopeText}</div>
                             <div class="mt-1 text-xs text-slate-600">${escapeHtml(request.note || "-")}</div>
                             <div class="mt-1 text-[11px] font-bold ${cancelled ? "text-slate-500" : "text-rose-700"}">Status: ${escapeHtml(statusLabel)}</div>
                         </div>
-                        ${request.status !== "menunggu" ? "" : `<button type="button" data-cancel-request="${escapeHtml(request.id)}" class="shrink-0 rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700">Batalkan</button>`}
+                        <div class="shrink-0 flex flex-col gap-1">
+                            ${request.status !== "menunggu" ? "" : `<button type="button" data-cancel-request="${escapeHtml(request.id)}" class="rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700">Batalkan</button>`}
+                            <button type="button" data-delete-request="${escapeHtml(request.id)}" class="rounded-lg border border-rose-300 px-2 py-1 text-[11px] font-bold text-rose-700">Hapus</button>
+                        </div>
                     </div>
                 </div>`;
             }).join("");
             container.querySelectorAll("[data-cancel-request]").forEach(button => {
                 button.addEventListener("click", () => cancelAbsence(button.dataset.cancelRequest));
+            });
+            container.querySelectorAll("[data-delete-request]").forEach(button => {
+                button.addEventListener("click", () => deleteAbsence(button.dataset.deleteRequest));
             });
         }
 
@@ -562,6 +614,16 @@
             }
         }
 
+        async function deleteAbsence(requestId) {
+            if(!confirm("Hapus rekod ketidakhadiran ini daripada senarai?")) return;
+            try {
+                await deleteDoc(doc(db, "teacher_absence_requests", requestId));
+                await renderAbsenceHistory();
+            } catch(error) {
+                alert(`Tidak dapat menghapus rekod: ${error.message}`);
+            }
+        }
+
         function renderSubstituteTasks() {
             const container = document.getElementById("substitute-tasks");
             const tasks = cloudData.substituteTasks || [];
@@ -570,12 +632,13 @@
                 container.innerHTML = `<p class="text-sm text-slate-400">Belum ada tugasan guru ganti.</p>`;
                 return;
             }
-            container.innerHTML = tasks.map(task =>
-                `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                    <div class="text-sm font-bold text-[#0b1b3d]">${escapeHtml(task.date)} - Waktu ${escapeHtml(task.slotLabel)}</div>
+            container.innerHTML = tasks.map(task => {
+                const taskTime = getTaskTime(task);
+                return `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                    <div class="text-sm font-bold text-[#0b1b3d]">${escapeHtml(formatDisplayDate(task.date))} - Waktu ${escapeHtml(task.slotLabel)}${taskTime ? ` (${escapeHtml(taskTime)})` : ""}</div>
                     <div class="mt-1 text-xs text-slate-600">Kelas: ${escapeHtml(task.className)} | Subjek: ${escapeHtml(task.subjectCode)} | Guru asal: ${escapeHtml(task.absentTeacher)}</div>
-                </div>`
-            ).join("");
+                </div>`;
+            }).join("");
         }
 
     </script>
