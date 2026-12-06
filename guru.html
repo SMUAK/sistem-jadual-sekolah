@@ -375,9 +375,7 @@
                 if(profile.active !== true) {
                     throw new Error(profile.status === "rejected"
                         ? "Permohonan akaun tidak diluluskan. Sila hubungi pentadbir."
-                        : profile.status === "transferred"
-                            ? "Akaun ini telah dinyahaktifkan kerana pertukaran sekolah. Sila hubungi pentadbir jika perlu diaktifkan semula."
-                            : "Permohonan anda sedang menunggu kelulusan pentadbir.");
+                        : "Permohonan anda sedang menunggu kelulusan pentadbir.");
                 }
                 if(!profile.teacherCode) throw new Error("Profil guru belum lengkap. Sila hubungi pentadbir.");
                 currentTeacher = {
@@ -891,3 +889,5 @@
     </script>
 </body>
 </html>
+
+
