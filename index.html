@@ -1788,22 +1788,13 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         <p class="text-xs text-slate-500">Tekan Muat Semula untuk melihat permohonan baharu.</p>
                     </div>
                 </div>
-                <div class="bg-blue-50 border border-blue-200 p-5 rounded-2xl space-y-4">
+                <div class="bg-rose-50 border border-rose-200 p-5 rounded-2xl space-y-4">
                     <div>
-                        <h4 class="font-bold text-[#0b1b3d] text-sm">Akaun Guru Aktif</h4>
-                        <p class="mt-1 text-xs text-slate-600">Nyahaktifkan akses guru yang bertukar sekolah. Akaun dan rekod sejarah tidak dipadam.</p>
+                        <h4 class="font-bold text-[#0b1b3d] text-sm">Pengurusan Akaun Guru</h4>
+                        <p class="mt-1 text-xs text-slate-600">Pemadaman kekal akan membuang akaun log masuk, profil, data portal dan rekod permohonan ketidakhadiran. Senarai guru serta jadual induk sekolah tidak diubah.</p>
                     </div>
-                    <div id="teacher-active-list" class="space-y-3">
-                        <p class="text-xs text-slate-500">Tekan Muat Semula untuk melihat akaun aktif.</p>
-                    </div>
-                </div>
-                <div class="bg-amber-50 border border-amber-200 p-5 rounded-2xl space-y-4">
-                    <div>
-                        <h4 class="font-bold text-[#0b1b3d] text-sm">Akaun Guru Dinyaaktifkan</h4>
-                        <p class="mt-1 text-xs text-slate-600">Jika guru kembali, aktifkan semula akaun yang sama tanpa pendaftaran baharu.</p>
-                    </div>
-                    <div id="teacher-inactive-list" class="space-y-3">
-                        <p class="text-xs text-slate-500">Tekan Muat Semula untuk melihat akaun dinyaaktifkan.</p>
+                    <div id="teacher-account-list" class="space-y-3">
+                        <p class="text-xs text-slate-500">Tekan Muat Semula Senarai untuk melihat akaun guru.</p>
                     </div>
                 </div>
                 <!-- Modul Maklumat Sekolah (Bahagian Atas) -->
@@ -2069,7 +2060,9 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
     <script>
         let db = null;
         let auth = null;
-        let initializeApp, getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, updateDoc, deleteDoc;
+        let functions = null;
+        let httpsCallable = null;
+        let initializeApp, getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, updateDoc;
         let getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged;
         async function initialiseFirebaseForLocalAndOnlineUse() {
             try {
@@ -2086,7 +2079,6 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 query = firestoreModule.query;
                 where = firestoreModule.where;
                 updateDoc = firestoreModule.updateDoc;
-                deleteDoc = firestoreModule.deleteDoc;
                 getAuth = authModule.getAuth;
                 signInWithEmailAndPassword = authModule.signInWithEmailAndPassword;
                 signOut = authModule.signOut;
@@ -2101,6 +2093,13 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 });
                 db = getFirestore(app);
                 auth = getAuth(app);
+                try {
+                    const functionsModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js");
+                    functions = functionsModule.getFunctions(app, "us-central1");
+                    httpsCallable = functionsModule.httpsCallable;
+                } catch (functionsError) {
+                    console.error("Firebase Functions tidak tersedia untuk pemadaman akaun guru.", functionsError);
+                }
             } catch (error) {
                 console.error("Firebase Authentication atau Firestore tidak tersedia.", error);
             }
@@ -2840,31 +2839,26 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         }
         window.refreshTeacherApprovalList = async function() {
             const container = document.getElementById('teacher-approval-list');
-            const activeContainer = document.getElementById('teacher-active-list');
-            const inactiveContainer = document.getElementById('teacher-inactive-list');
-            if(!container || !activeContainer || !inactiveContainer) return;
+            const accountContainer = document.getElementById('teacher-account-list');
+            if(!container || !accountContainer) return;
             container.textContent = 'Memuatkan permohonan...';
-            activeContainer.textContent = 'Memuatkan akaun aktif...';
-            inactiveContainer.textContent = 'Memuatkan akaun dinyaaktifkan...';
+            accountContainer.textContent = 'Memuatkan akaun guru...';
             try {
                 const profilesSnapshot = await getDocs(collection(db, 'userProfiles'));
                 const pendingProfiles = [];
-                const activeProfiles = [];
-                const transferredProfiles = [];
+                const accountProfiles = [];
                 profilesSnapshot.forEach(snapshot => {
                     const profile = snapshot.data();
                     if(profile.role !== 'teacher') return;
-                    if(profile.active === true) {
-                        activeProfiles.push({ uid: snapshot.id, profile });
-                    } else if(profile.status === 'transferred') {
-                        transferredProfiles.push({ uid: snapshot.id, profile });
-                    } else if(profile.status === 'pending' || !profile.status) {
+                    if(profile.status === 'pending' || !profile.status) {
                         pendingProfiles.push({ uid: snapshot.id, profile });
+                    } else if(profile.active === true || profile.status === 'approved' ||
+                        profile.status === 'transferred' || profile.status === 'deleting') {
+                        accountProfiles.push({ uid: snapshot.id, profile });
                     }
                 });
                 container.replaceChildren();
-                activeContainer.replaceChildren();
-                inactiveContainer.replaceChildren();
+                accountContainer.replaceChildren();
                 if(pendingProfiles.length === 0) {
                     const empty = document.createElement('p');
                     empty.className = 'text-xs text-slate-500';
@@ -2942,114 +2936,67 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                                 return;
                             }
                             await window.refreshTeacherApprovalList();
-                            showCustomAlert(label === 'Nyahaktifkan'
-                                ? 'Akses akaun guru telah dinyahaktifkan. Profil dan rekod sejarah dikekalkan.'
-                                : 'Akaun guru telah diaktifkan semula dan data portal diterbitkan.');
+                            showCustomAlert('Akaun Firebase dan semua rekod portal berkaitan berjaya dipadam. Guru boleh mendaftar semula jika kembali.');
                         } catch(error) {
                             console.error(`${label} akaun guru gagal.`, error);
                             showCustomAlert(error.message || `${label} akaun guru gagal.`);
                             button.disabled = false;
+                            await window.refreshTeacherApprovalList();
                         }
                     });
                     card.append(identity, button);
                     target.appendChild(card);
                 };
 
-                if(activeProfiles.length === 0) {
+                if(accountProfiles.length === 0) {
                     const empty = document.createElement('p');
                     empty.className = 'text-xs text-slate-500';
-                    empty.textContent = 'Tiada akaun guru aktif.';
-                    activeContainer.appendChild(empty);
+                    empty.textContent = 'Tiada akaun guru untuk dipadam.';
+                    accountContainer.appendChild(empty);
                 } else {
-                    activeProfiles.forEach(({ uid, profile }) => appendProfileCard(
-                        activeContainer, uid, profile, 'Nyahaktifkan', 'bg-rose-700 hover:bg-rose-800',
-                        window.deactivateTeacherPortalAccount
-                    ));
-                }
-
-                if(transferredProfiles.length === 0) {
-                    const empty = document.createElement('p');
-                    empty.className = 'text-xs text-slate-500';
-                    empty.textContent = 'Tiada akaun guru dinyaaktifkan.';
-                    inactiveContainer.appendChild(empty);
-                } else {
-                    transferredProfiles.forEach(({ uid, profile }) => appendProfileCard(
-                        inactiveContainer, uid, profile, 'Aktifkan Semula', 'bg-blue-700 hover:bg-blue-800',
-                        window.reactivateTeacherPortalAccount
-                    ));
+                    accountProfiles.forEach(({ uid, profile }) => {
+                        const isDeleting = profile.status === 'deleting';
+                        appendProfileCard(
+                            accountContainer,
+                            uid,
+                            profile,
+                            isDeleting ? 'Sambung Pemadaman' : 'Padam Akaun Kekal',
+                            'bg-rose-700 hover:bg-rose-800',
+                            window.permanentlyDeleteTeacherAccount
+                        );
+                    });
                 }
             } catch(error) {
                 console.error('Permohonan akaun guru gagal dimuatkan.', error);
                 container.textContent = `Permohonan gagal dimuatkan: ${error.message || 'Ralat Firestore.'}`;
-                activeContainer.textContent = 'Senarai akaun aktif gagal dimuatkan.';
-                inactiveContainer.textContent = 'Senarai akaun dinyaaktifkan gagal dimuatkan.';
+                accountContainer.textContent = 'Senarai akaun guru gagal dimuatkan.';
             }
         };
-        window.deactivateTeacherPortalAccount = async function(uid, profile) {
+        window.permanentlyDeleteTeacherAccount = async function(uid, profile) {
             const teacherName = profile.teacherName || profile.email || uid;
-            if(!window.confirm(`Nyahaktifkan akses portal untuk ${teacherName}?\n\nAkaun dan rekod sejarah tidak akan dipadam.`)) return false;
-            const profileRef = doc(db, 'userProfiles', uid);
-            const currentProfile = await getDoc(profileRef);
-            if(!currentProfile.exists()) throw new Error('Profil guru tidak lagi wujud. Muat semula senarai.');
-            const data = currentProfile.data();
-            if(data.role !== 'teacher' || data.active !== true) {
-                throw new Error('Akaun ini bukan lagi akaun guru aktif. Muat semula senarai.');
+            const email = String(profile.email || '').trim().toLowerCase();
+            if(!email) throw new Error('E-mel akaun tidak tersedia. Pemadaman kekal dibatalkan.');
+            if(!window.confirm(`Padam akaun ${teacherName} (${email}) secara kekal?\n\nAkaun Firebase, profil, data portal dan rekod permohonan ketidakhadiran akan dipadam. Tindakan ini tidak boleh dibatalkan.`)) return false;
+            const confirmation = window.prompt(`Taip alamat e-mel guru ini untuk mengesahkan pemadaman:\n${email}`);
+            if(confirmation === null) return false;
+            if(confirmation.trim().toLowerCase() !== email) {
+                showCustomAlert('Alamat e-mel tidak sepadan. Pemadaman kekal dibatalkan.');
+                return false;
             }
-            await updateDoc(profileRef, {
-                active: false,
-                status: 'transferred',
-                deactivatedAt: new Date().toISOString(),
-                deactivatedBy: auth.currentUser.uid
-            });
-            try {
-                await deleteDoc(doc(db, 'teacher_portal', uid));
-            } catch(error) {
-                throw new Error(`Akses telah dinyahaktifkan, tetapi data portal tidak berjaya dibersihkan: ${error.message || 'ralat Firestore.'}`);
+            if(!functions || !httpsCallable) {
+                throw new Error('Perkhidmatan pemadaman akaun belum tersedia. Pentadbir perlu menerbitkan Firebase Function terlebih dahulu.');
             }
-            return true;
-        };
-        window.reactivateTeacherPortalAccount = async function(uid) {
             const profileRef = doc(db, 'userProfiles', uid);
             const profileSnapshot = await getDoc(profileRef);
             if(!profileSnapshot.exists()) throw new Error('Profil guru tidak lagi wujud. Muat semula senarai.');
-            const profile = profileSnapshot.data();
-            if(profile.role !== 'teacher' || profile.active === true || profile.status !== 'transferred') {
-                throw new Error('Akaun ini tidak boleh diaktifkan semula. Muat semula senarai.');
+            const currentProfile = profileSnapshot.data();
+            if(currentProfile.role !== 'teacher' ||
+                (!currentProfile.active && currentProfile.status !== 'approved' &&
+                    currentProfile.status !== 'transferred' && currentProfile.status !== 'deleting')) {
+                throw new Error('Akaun ini bukan akaun guru yang boleh dipadam. Muat semula senarai.');
             }
-            const teacher = (databaseRecords.senarai_guru || []).find(item =>
-                item && item.code && afzPortalNamesMatch(item.code, profile.teacherCode)
-            );
-            if(!teacher || !teacher.name) {
-                throw new Error('Rekod guru berdaftar tidak dijumpai. Pastikan guru masih wujud dalam senarai guru sebelum mengaktifkan semula akaun.');
-            }
-            const profilesSnapshot = await getDocs(collection(db, 'userProfiles'));
-            let duplicateProfile = false;
-            profilesSnapshot.forEach(snapshot => {
-                const existing = snapshot.data();
-                if(snapshot.id !== uid && existing.role === 'teacher' && existing.active === true &&
-                    afzPortalNamesMatch(existing.teacherCode, teacher.code)) {
-                    duplicateProfile = true;
-                }
-            });
-            if(duplicateProfile) throw new Error('Guru ini sudah mempunyai akaun portal lain yang aktif.');
-
-            await updateDoc(profileRef, {
-                active: true,
-                status: 'approved',
-                teacherName: teacher.name,
-                reactivatedAt: new Date().toISOString(),
-                reactivatedBy: auth.currentUser.uid
-            });
-            try {
-                await publishTeacherPortalData();
-            } catch(publishError) {
-                try {
-                    await updateDoc(profileRef, { active: false, status: 'transferred' });
-                } catch(rollbackError) {
-                    throw new Error(`Data portal gagal diterbitkan (${publishError.message || 'ralat tidak diketahui'}) dan akses akaun tidak dapat dinyahaktifkan semula (${rollbackError.message || 'ralat tidak diketahui'}).`);
-                }
-                throw new Error(`Pengaktifan semula dibatalkan kerana data portal gagal diterbitkan: ${publishError.message || 'ralat tidak diketahui'}`);
-            }
+            const deleteAccount = httpsCallable(functions, 'permanentlyDeleteTeacherAccount');
+            await deleteAccount({ uid });
             return true;
         };
         async function approveTeacherPortalRequest(uid, selectedIndex) {
