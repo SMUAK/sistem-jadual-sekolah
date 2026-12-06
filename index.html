@@ -2939,7 +2939,11 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                             showCustomAlert('Akaun Firebase dan semua rekod portal berkaitan berjaya dipadam. Guru boleh mendaftar semula jika kembali.');
                         } catch(error) {
                             console.error(`${label} akaun guru gagal.`, error);
-                            showCustomAlert(error.message || `${label} akaun guru gagal.`);
+                            const errorCode = error && error.code ? ` (${error.code})` : '';
+                            const errorMessage = error && error.message ? String(error.message).trim() : '';
+                            showCustomAlert(!errorMessage || errorMessage.toLowerCase() === 'internal'
+                                ? `Pemadaman gagal${errorCode}. Semak Firebase Console > Functions > Logs untuk punca ralat.`
+                                : `${errorMessage}${errorCode}`);
                             button.disabled = false;
                             await window.refreshTeacherApprovalList();
                         }
