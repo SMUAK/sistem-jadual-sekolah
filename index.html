@@ -1782,19 +1782,10 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                             <h4 class="font-bold text-[#0b1b3d] text-sm">Kelulusan Akaun Guru</h4>
                             <p class="mt-1 text-xs text-slate-600">Semak permohonan dan padankan akaun dengan guru berdaftar sebelum meluluskan akses.</p>
                         </div>
-                        <button type="button" onclick="refreshTeacherApprovalList()" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">Muat Semula Senarai</button>
+                        <button type="button" onclick="refreshTeacherApprovalList()" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">Muat Semula</button>
                     </div>
                     <div id="teacher-approval-list" class="space-y-3">
                         <p class="text-xs text-slate-500">Tekan Muat Semula untuk melihat permohonan baharu.</p>
-                    </div>
-                </div>
-                <div class="bg-rose-50 border border-rose-200 p-5 rounded-2xl space-y-4">
-                    <div>
-                        <h4 class="font-bold text-[#0b1b3d] text-sm">Pengurusan Akaun Guru</h4>
-                        <p class="mt-1 text-xs text-slate-600">Pemadaman kekal akan membuang akaun log masuk, profil, data portal dan rekod permohonan ketidakhadiran. Senarai guru serta jadual induk sekolah tidak diubah.</p>
-                    </div>
-                    <div id="teacher-account-list" class="space-y-3">
-                        <p class="text-xs text-slate-500">Tekan Muat Semula Senarai untuk melihat akaun guru.</p>
                     </div>
                 </div>
                 <!-- Modul Maklumat Sekolah (Bahagian Atas) -->
@@ -2060,8 +2051,6 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
     <script>
         let db = null;
         let auth = null;
-        let functions = null;
-        let httpsCallable = null;
         let initializeApp, getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, updateDoc;
         let getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged;
         async function initialiseFirebaseForLocalAndOnlineUse() {
@@ -2093,13 +2082,6 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 });
                 db = getFirestore(app);
                 auth = getAuth(app);
-                try {
-                    const functionsModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js");
-                    functions = functionsModule.getFunctions(app, "us-central1");
-                    httpsCallable = functionsModule.httpsCallable;
-                } catch (functionsError) {
-                    console.error("Firebase Functions tidak tersedia untuk pemadaman akaun guru.", functionsError);
-                }
             } catch (error) {
                 console.error("Firebase Authentication atau Firestore tidak tersedia.", error);
             }
@@ -2839,169 +2821,73 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         }
         window.refreshTeacherApprovalList = async function() {
             const container = document.getElementById('teacher-approval-list');
-            const accountContainer = document.getElementById('teacher-account-list');
-            if(!container || !accountContainer) return;
+            if(!container) return;
             container.textContent = 'Memuatkan permohonan...';
-            accountContainer.textContent = 'Memuatkan akaun guru...';
             try {
                 const profilesSnapshot = await getDocs(collection(db, 'userProfiles'));
                 const pendingProfiles = [];
-                const accountProfiles = [];
                 profilesSnapshot.forEach(snapshot => {
                     const profile = snapshot.data();
-                    if(profile.role !== 'teacher') return;
-                    if(profile.status === 'pending' || !profile.status) {
+                    if(profile.role === 'teacher' && profile.active !== true) {
                         pendingProfiles.push({ uid: snapshot.id, profile });
-                    } else if(profile.active === true || profile.status === 'approved' ||
-                        profile.status === 'transferred' || profile.status === 'deleting') {
-                        accountProfiles.push({ uid: snapshot.id, profile });
                     }
                 });
                 container.replaceChildren();
-                accountContainer.replaceChildren();
                 if(pendingProfiles.length === 0) {
                     const empty = document.createElement('p');
                     empty.className = 'text-xs text-slate-500';
                     empty.textContent = 'Tiada permohonan akaun guru yang menunggu kelulusan.';
                     container.appendChild(empty);
-                } else {
-                    const teacherRecords = databaseRecords.senarai_guru || [];
-                    pendingProfiles.forEach(({ uid, profile }) => {
-                        const card = document.createElement('div');
-                        card.className = 'rounded-xl border border-slate-200 bg-white p-4 space-y-3';
-
-                        const identity = document.createElement('p');
-                        identity.className = 'text-sm font-bold text-slate-800';
-                        identity.textContent = `${profile.teacherName || 'Nama belum diberikan'} · ${profile.email || 'E-mel tiada'}`;
-                        card.appendChild(identity);
-
-                        const select = document.createElement('select');
-                        select.className = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-xs';
-                        const placeholder = document.createElement('option');
-                        placeholder.value = '';
-                        placeholder.textContent = '-- Padankan dengan guru berdaftar --';
-                        select.appendChild(placeholder);
-                        teacherRecords.forEach((teacher, index) => {
-                            if(!teacher || !teacher.code || !teacher.name) return;
-                            const option = document.createElement('option');
-                            option.value = String(index);
-                            option.textContent = `${teacher.code} — ${teacher.name}`;
-                            select.appendChild(option);
-                        });
-                        card.appendChild(select);
-
-                        const approveButton = document.createElement('button');
-                        approveButton.type = 'button';
-                        approveButton.className = 'rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800';
-                        approveButton.textContent = 'Luluskan Akaun';
-                        approveButton.addEventListener('click', async () => {
-                            approveButton.disabled = true;
-                            try {
-                                await approveTeacherPortalRequest(uid, select.value);
-                                await window.refreshTeacherApprovalList();
-                                showCustomAlert('Akaun guru diluluskan dan data portal telah diterbitkan.');
-                            } catch(error) {
-                                console.error('Kelulusan akaun guru gagal.', error);
-                                showCustomAlert(error.message || 'Kelulusan akaun guru gagal.');
-                                approveButton.disabled = false;
-                            }
-                        });
-                        card.appendChild(approveButton);
-                        container.appendChild(card);
-                    });
+                    return;
                 }
-
-                const appendProfileCard = (target, uid, profile, label, buttonStyle, action) => {
+                const teacherRecords = databaseRecords.senarai_guru || [];
+                pendingProfiles.forEach(({ uid, profile }) => {
                     const card = document.createElement('div');
-                    card.className = 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4';
-                    const identity = document.createElement('div');
-                    const name = document.createElement('p');
-                    name.className = 'text-sm font-bold text-slate-800';
-                    name.textContent = `${profile.teacherName || 'Nama belum diberikan'} · ${profile.email || 'E-mel tiada'}`;
-                    const code = document.createElement('p');
-                    code.className = 'mt-1 text-xs text-slate-500';
-                    code.textContent = profile.teacherCode ? `Kod guru: ${profile.teacherCode}` : 'Belum dipadankan dengan rekod guru';
-                    identity.append(name, code);
+                    card.className = 'rounded-xl border border-slate-200 bg-white p-4 space-y-3';
 
-                    const button = document.createElement('button');
-                    button.type = 'button';
-                    button.className = `rounded-lg px-4 py-2 text-xs font-bold text-white ${buttonStyle}`;
-                    button.textContent = label;
-                    button.addEventListener('click', async () => {
-                        button.disabled = true;
+                    const identity = document.createElement('p');
+                    identity.className = 'text-sm font-bold text-slate-800';
+                    identity.textContent = `${profile.teacherName || 'Nama belum diberikan'} · ${profile.email || 'E-mel tiada'}`;
+                    card.appendChild(identity);
+
+                    const select = document.createElement('select');
+                    select.className = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-xs';
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.textContent = '-- Padankan dengan guru berdaftar --';
+                    select.appendChild(placeholder);
+                    teacherRecords.forEach((teacher, index) => {
+                        if(!teacher || !teacher.code || !teacher.name) return;
+                        const option = document.createElement('option');
+                        option.value = String(index);
+                        option.textContent = `${teacher.code} — ${teacher.name}`;
+                        select.appendChild(option);
+                    });
+                    card.appendChild(select);
+
+                    const approveButton = document.createElement('button');
+                    approveButton.type = 'button';
+                    approveButton.className = 'rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800';
+                    approveButton.textContent = 'Luluskan Akaun';
+                    approveButton.addEventListener('click', async () => {
+                        approveButton.disabled = true;
                         try {
-                            const completed = await action(uid, profile);
-                            if(completed === false) {
-                                button.disabled = false;
-                                return;
-                            }
+                            await approveTeacherPortalRequest(uid, select.value);
                             await window.refreshTeacherApprovalList();
-                            showCustomAlert('Akaun Firebase dan semua rekod portal berkaitan berjaya dipadam. Guru boleh mendaftar semula jika kembali.');
+                            showCustomAlert('Akaun guru diluluskan dan data portal telah diterbitkan.');
                         } catch(error) {
-                            console.error(`${label} akaun guru gagal.`, error);
-                            const errorCode = error && error.code ? ` (${error.code})` : '';
-                            const errorMessage = error && error.message ? String(error.message).trim() : '';
-                            showCustomAlert(!errorMessage || errorMessage.toLowerCase() === 'internal'
-                                ? `Pemadaman gagal${errorCode}. Semak Firebase Console > Functions > Logs untuk punca ralat.`
-                                : `${errorMessage}${errorCode}`);
-                            button.disabled = false;
-                            await window.refreshTeacherApprovalList();
+                            console.error('Kelulusan akaun guru gagal.', error);
+                            showCustomAlert(error.message || 'Kelulusan akaun guru gagal.');
+                            approveButton.disabled = false;
                         }
                     });
-                    card.append(identity, button);
-                    target.appendChild(card);
-                };
-
-                if(accountProfiles.length === 0) {
-                    const empty = document.createElement('p');
-                    empty.className = 'text-xs text-slate-500';
-                    empty.textContent = 'Tiada akaun guru untuk dipadam.';
-                    accountContainer.appendChild(empty);
-                } else {
-                    accountProfiles.forEach(({ uid, profile }) => {
-                        const isDeleting = profile.status === 'deleting';
-                        appendProfileCard(
-                            accountContainer,
-                            uid,
-                            profile,
-                            isDeleting ? 'Sambung Pemadaman' : 'Padam Akaun Kekal',
-                            'bg-rose-700 hover:bg-rose-800',
-                            window.permanentlyDeleteTeacherAccount
-                        );
-                    });
-                }
+                    card.appendChild(approveButton);
+                    container.appendChild(card);
+                });
             } catch(error) {
                 console.error('Permohonan akaun guru gagal dimuatkan.', error);
                 container.textContent = `Permohonan gagal dimuatkan: ${error.message || 'Ralat Firestore.'}`;
-                accountContainer.textContent = 'Senarai akaun guru gagal dimuatkan.';
             }
-        };
-        window.permanentlyDeleteTeacherAccount = async function(uid, profile) {
-            const teacherName = profile.teacherName || profile.email || uid;
-            const email = String(profile.email || '').trim().toLowerCase();
-            if(!email) throw new Error('E-mel akaun tidak tersedia. Pemadaman kekal dibatalkan.');
-            if(!window.confirm(`Padam akaun ${teacherName} (${email}) secara kekal?\n\nAkaun Firebase, profil, data portal dan rekod permohonan ketidakhadiran akan dipadam. Tindakan ini tidak boleh dibatalkan.`)) return false;
-            const confirmation = window.prompt(`Taip alamat e-mel guru ini untuk mengesahkan pemadaman:\n${email}`);
-            if(confirmation === null) return false;
-            if(confirmation.trim().toLowerCase() !== email) {
-                showCustomAlert('Alamat e-mel tidak sepadan. Pemadaman kekal dibatalkan.');
-                return false;
-            }
-            if(!functions || !httpsCallable) {
-                throw new Error('Perkhidmatan pemadaman akaun belum tersedia. Pentadbir perlu menerbitkan Firebase Function terlebih dahulu.');
-            }
-            const profileRef = doc(db, 'userProfiles', uid);
-            const profileSnapshot = await getDoc(profileRef);
-            if(!profileSnapshot.exists()) throw new Error('Profil guru tidak lagi wujud. Muat semula senarai.');
-            const currentProfile = profileSnapshot.data();
-            if(currentProfile.role !== 'teacher' ||
-                (!currentProfile.active && currentProfile.status !== 'approved' &&
-                    currentProfile.status !== 'transferred' && currentProfile.status !== 'deleting')) {
-                throw new Error('Akaun ini bukan akaun guru yang boleh dipadam. Muat semula senarai.');
-            }
-            const deleteAccount = httpsCallable(functions, 'permanentlyDeleteTeacherAccount');
-            await deleteAccount({ uid });
-            return true;
         };
         async function approveTeacherPortalRequest(uid, selectedIndex) {
             if(selectedIndex === '') throw new Error('Pilih guru berdaftar sebelum meluluskan akaun.');
@@ -3025,8 +2911,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             const profileSnapshot = await getDoc(profileRef);
             if(!profileSnapshot.exists()) throw new Error('Permohonan ini tidak lagi wujud. Muat semula senarai.');
             const profile = profileSnapshot.data();
-            if(profile.role !== 'teacher' || profile.active === true ||
-                (profile.status && profile.status !== 'pending')) {
+            if(profile.role !== 'teacher' || profile.active === true) {
                 throw new Error('Permohonan ini sudah diproses atau bukan akaun guru.');
             }
 
