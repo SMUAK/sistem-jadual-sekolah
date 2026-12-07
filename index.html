@@ -5707,6 +5707,9 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                         let isSel = g.name === selectedTeach ? 'selected' : '';
                         teachOptions += `<option value="${g.name}" ${isSel}>${g.name}</option>`;
                     });
+                    let lockBadge = currentLocked
+                        ? '<div class="flex justify-start pt-0.5"><span title="Slot ini dikunci" class="inline-flex items-center rounded bg-amber-100 px-1 text-[9px] font-bold text-amber-800">🔒 Kunci</span></div>'
+                        : '';
                     trHTML += `
                         <td class="border border-slate-300 p-1.5 bg-white space-y-1">
                             <select onchange="updateLockedSlot('${className}', '${day}', '${slot.label}', this, 'sub')" class="w-full px-1 py-1 border rounded text-[11px] font-bold bg-slate-50">
@@ -5715,6 +5718,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                             <select onchange="updateLockedSlot('${className}', '${day}', '${slot.label}', this, 'teach')" class="w-full px-1 py-1 border rounded text-[10px] bg-slate-50">
                                 ${teachOptions}
                             </select>
+                            ${lockBadge}
                         </td>
                     `;
                 });
@@ -5762,6 +5766,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             }
             
             saveDatabaseToCloud();
+            renderLockSlotTable();
             
             if(document.getElementById('tab-jadual_induk') && !document.getElementById('tab-jadual_induk').classList.contains('hidden')) {
                 renderMasterTimetable();
