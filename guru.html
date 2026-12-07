@@ -24,6 +24,7 @@
         .portal-card { background: white; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
         .nav-active { background: #0b1b3d !important; color: white !important; }
         .schedule-cell { min-height: 68px; }
+        .current-day-row > td { background-color: #fef9c3 !important; }
         .period-option-selected { background-color: #ffe4e6 !important; border-color: #fda4af !important; }
         @media (max-width: 640px) {
             .schedule-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -93,6 +94,7 @@
                 <div>
                     <p class="text-xs text-blue-200">Portal Guru</p>
                     <h1 id="logged-teacher-name" class="font-extrabold">Guru</h1>
+                    <p id="portal-current-date" class="mt-0.5 text-[10px] text-blue-100"></p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button id="refresh-button" type="button" class="rounded-lg border border-blue-300/40 p-2 text-white hover:bg-white/10 disabled:opacity-60" title="Muat semula data" aria-label="Muat semula data">
@@ -166,8 +168,19 @@
                         <div id="period-options" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
                     </div>
                     <div>
-                        <label for="absence-note" class="block text-xs font-bold text-slate-700 mb-1">Nota / Sebab</label>
-                        <textarea id="absence-note" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Contoh: bercuti, kursus atau mesyuarat"></textarea>
+                        <label for="absence-reason" class="block text-xs font-bold text-slate-700 mb-1">Nota / Sebab</label>
+                        <select id="absence-reason" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+                            <option value="">Pilih sebab ketidakhadiran</option>
+                            <option value="CRK">CRK</option>
+                            <option value="Cuti Sakit (MC)">Cuti Sakit (MC)</option>
+                            <option value="Kursus / Seminar">Kursus / Seminar</option>
+                            <option value="Mesyuarat Rasmi">Mesyuarat Rasmi</option>
+                            <option value="Lain lain">Lain lain</option>
+                        </select>
+                        <div id="absence-custom-note-container" class="mt-2 hidden">
+                            <label for="absence-custom-note" class="block text-xs font-bold text-slate-700 mb-1">Nyatakan sebab</label>
+                            <textarea id="absence-custom-note" rows="3" class="w-full rounded-xl border border-amber-200 bg-[#fff7df] px-3 py-2.5 text-sm" placeholder="Tulis sebab ketidakhadiran"></textarea>
+                        </div>
                     </div>
                     <button id="submit-absence" type="button" class="w-full rounded-xl bg-rose-600 hover:bg-rose-700 text-white py-3 text-sm font-bold shadow">Hantar Ketidakhadiran</button>
                 </div>
@@ -237,6 +250,7 @@
         let selectedClassName = "";
         let dialogResolver = null;
         let substituteTaskExpiryTimer = null;
+        let displayedLocalDate = "";
 
         const days = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis"];
         const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -246,6 +260,8 @@
         function showPortalDialog(message, confirm = false) {
             const dialog = document.getElementById("portal-dialog");
             const cancelButton = document.getElementById("portal-dialog-cancel");
+            document.getElementById("portal-dialog-title").textContent =
+                confirm ? "Pengesahan Sistem" : "Makluman Sistem";
             document.getElementById("portal-dialog-message").textContent = message;
             cancelButton.classList.toggle("hidden", !confirm);
             dialog.classList.remove("hidden");
@@ -540,6 +556,7 @@
             renderSubstituteTasks();
             document.getElementById("absence-date").value = getLocalDateString();
             updateAbsenceDay();
+            updatePortalDate();
             document.getElementById("login-view").classList.add("hidden");
             document.getElementById("portal-view").classList.remove("hidden");
             history.pushState({ portalBack: true }, "", location.href);
@@ -550,6 +567,28 @@
             document.getElementById("absence-day").value =
                 getMalayDay(document.getElementById("absence-date").value);
         }
+
+        function updatePortalDate() {
+            const date = getLocalDateString();
+            document.getElementById("portal-current-date").textContent =
+                `Hari dan Tarikh: ${new Intl.DateTimeFormat("ms-MY", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric"
+                }).format(new Date())}`;
+            if(displayedLocalDate && displayedLocalDate !== date) {
+                renderTeacherSchedule();
+                renderClassSchedule();
+            }
+            displayedLocalDate = date;
+        }
+
+        window.setInterval(() => {
+            if(!document.getElementById("portal-view").classList.contains("hidden")) {
+                updatePortalDate();
+            }
+        }, 60000);
 
         function setPortalView(view) {
             document.querySelectorAll(".portal-nav").forEach(button => {
@@ -574,6 +613,7 @@
 
         document.addEventListener("visibilitychange", () => {
             if(!document.hidden && !document.getElementById("portal-view").classList.contains("hidden")) {
+                updatePortalDate();
                 renderSubstituteTasks();
             }
         });
@@ -611,6 +651,11 @@
         document.getElementById("absence-scope-close").addEventListener("click", closeAbsenceScopeDialog);
 
         document.getElementById("absence-date").addEventListener("change", updateAbsenceDay);
+        document.getElementById("absence-reason").addEventListener("change", event => {
+            const isCustom = event.currentTarget.value === "Lain lain";
+            document.getElementById("absence-custom-note-container").classList.toggle("hidden", !isCustom);
+            if(isCustom) document.getElementById("absence-custom-note").focus();
+        });
 
         document.getElementById("period-options").addEventListener("change", event => {
             const checkbox = event.target.closest('input[name="absence-period"]');
@@ -696,6 +741,7 @@
             });
 
             let body = "";
+            const currentDay = getMalayDay(getLocalDateString());
             days.forEach(day => {
                 let row = `<td class="border border-slate-300 p-2 font-bold bg-slate-50 text-slate-700">${day}</td>`;
                 slots.forEach(slot => {
@@ -725,7 +771,7 @@
                         row += `<td class="border border-slate-300 p-2 schedule-cell text-center text-slate-400">-</td>`;
                     }
                 });
-                body += `<tr>${row}</tr>`;
+                body += `<tr class="${day === currentDay ? "current-day-row" : ""}">${row}</tr>`;
             });
             container.innerHTML = `<div class="overflow-x-auto"><table class="schedule-table w-full border-collapse text-xs text-center">${`<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`}</table></div>`;
         }
@@ -745,7 +791,13 @@
         document.getElementById("submit-absence").addEventListener("click", async event => {
             const date = document.getElementById("absence-date").value;
             const scope = document.getElementById("absence-scope").value;
-            const note = document.getElementById("absence-note").value.trim();
+            const reason = document.getElementById("absence-reason").value;
+            const customReason = document.getElementById("absence-custom-note").value.trim();
+            if(!reason) return showPortalDialog("Sila pilih Nota / Sebab ketidakhadiran.");
+            if(reason === "Lain lain" && !customReason) {
+                return showPortalDialog("Sila nyatakan sebab ketidakhadiran.");
+            }
+            const note = reason === "Lain lain" ? `Lain lain: ${customReason}` : reason;
             if(!date) return showPortalDialog("Sila pilih tarikh.");
             const periodLabels = scope === "period"
                 ? Array.from(document.querySelectorAll('input[name="absence-period"]:checked')).map(input => input.value)
@@ -783,7 +835,9 @@
                 } else {
                     await setDoc(requestRef, request);
                 }
-                document.getElementById("absence-note").value = "";
+                document.getElementById("absence-reason").value = "";
+                document.getElementById("absence-custom-note").value = "";
+                document.getElementById("absence-custom-note-container").classList.add("hidden");
                 document.querySelectorAll('input[name="absence-period"]').forEach(input => {
                     input.checked = false;
                     input.closest("label").classList.remove("period-option-selected");
