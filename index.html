@@ -1776,16 +1776,28 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         <p class="text-xs text-slate-500">Urus maklumat sekolah, logo, dan konfigurasi sistem</p>
                     </div>
                 </div>
-                <div class="bg-emerald-50 border border-emerald-200 p-5 rounded-2xl space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h4 class="font-bold text-[#0b1b3d] text-sm">Kelulusan Akaun Guru</h4>
-                            <p class="mt-1 text-xs text-slate-600">Semak permohonan dan padankan akaun dengan guru berdaftar sebelum meluluskan akses.</p>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl">
+                    <button id="teacher-accounts-toggle" type="button" aria-expanded="false" aria-controls="teacher-accounts-panel" class="w-full flex items-center justify-between gap-3 p-5 text-left">
+                        <span>
+                            <span class="block font-bold text-[#0b1b3d] text-sm">Pengurusan Akaun Guru</span>
+                            <span class="block mt-1 text-xs text-slate-600">Semak permohonan dan urus status akaun guru.</span>
+                        </span>
+                        <span id="teacher-accounts-summary" class="shrink-0 text-xs font-bold text-slate-600">Buka senarai</span>
+                    </button>
+                    <div id="teacher-accounts-panel" class="hidden border-t border-emerald-200 p-5 space-y-4">
+                        <div class="flex flex-wrap items-end justify-between gap-3">
+                            <label for="teacher-account-status-filter" class="block text-xs font-bold text-slate-700">
+                                Tapis status
+                                <select id="teacher-account-status-filter" class="mt-1 block min-w-48 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
+                                    <option value="all">Semua</option>
+                                    <option value="pending">Menunggu</option>
+                                    <option value="active">Aktif</option>
+                                    <option value="inactive">Tidak Aktif</option>
+                                </select>
+                            </label>
+                            <button type="button" onclick="refreshTeacherApprovalList()" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">Muat Semula</button>
                         </div>
-                        <button type="button" onclick="refreshTeacherApprovalList()" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">Muat Semula</button>
-                    </div>
-                    <div id="teacher-approval-list" class="space-y-3">
-                        <p class="text-xs text-slate-500">Tekan Muat Semula untuk melihat permohonan baharu.</p>
+                        <div id="teacher-approval-list" class="text-xs text-slate-500">Memuatkan senarai akaun guru...</div>
                     </div>
                 </div>
                 <!-- Modul Maklumat Sekolah (Bahagian Atas) -->
@@ -2819,93 +2831,237 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             });
             await Promise.all(writes);
         }
-        window.refreshTeacherApprovalList = async function() {
+        let teacherAccountProfiles = [];
+        function getTeacherPortalAccountStatus(profile) {
+            if(profile.active === true) return 'active';
+            if(profile.status === 'inactive' || profile.status === 'rejected') return 'inactive';
+            return 'pending';
+        }
+        function renderTeacherAccountTable() {
             const container = document.getElementById('teacher-approval-list');
-            if(!container) return;
-            container.textContent = 'Memuatkan permohonan...';
-            try {
-                const profilesSnapshot = await getDocs(collection(db, 'userProfiles'));
-                const pendingProfiles = [];
-                profilesSnapshot.forEach(snapshot => {
-                    const profile = snapshot.data();
-                    if(profile.role === 'teacher' && profile.active !== true) {
-                        pendingProfiles.push({ uid: snapshot.id, profile });
-                    }
-                });
-                container.replaceChildren();
-                if(pendingProfiles.length === 0) {
-                    const empty = document.createElement('p');
-                    empty.className = 'text-xs text-slate-500';
-                    empty.textContent = 'Tiada permohonan akaun guru yang menunggu kelulusan.';
-                    container.appendChild(empty);
-                    return;
-                }
-                const teacherRecords = databaseRecords.senarai_guru || [];
-                pendingProfiles.forEach(({ uid, profile }) => {
-                    const card = document.createElement('div');
-                    card.className = 'rounded-xl border border-slate-200 bg-white p-4 space-y-3';
+            const filter = document.getElementById('teacher-account-status-filter');
+            if(!container || !filter) return;
+            const statusLabels = {
+                all: 'Semua',
+                pending: 'Menunggu',
+                active: 'Aktif',
+                inactive: 'Tidak Aktif'
+            };
+            const counts = { all: teacherAccountProfiles.length, pending: 0, active: 0, inactive: 0 };
+            teacherAccountProfiles.forEach(({ profile }) => {
+                counts[getTeacherPortalAccountStatus(profile)]++;
+            });
+            Array.from(filter.options).forEach(option => {
+                option.textContent = `${statusLabels[option.value]} (${counts[option.value]})`;
+            });
 
-                    const identity = document.createElement('p');
-                    identity.className = 'text-sm font-bold text-slate-800';
-                    identity.textContent = `${profile.teacherName || 'Nama belum diberikan'} · ${profile.email || 'E-mel tiada'}`;
-                    card.appendChild(identity);
+            const selectedStatus = filter.value;
+            const accounts = teacherAccountProfiles
+                .filter(({ profile }) => selectedStatus === 'all' || getTeacherPortalAccountStatus(profile) === selectedStatus)
+                .sort((left, right) =>
+                    String(left.profile.teacherName || left.profile.email || '').localeCompare(
+                        String(right.profile.teacherName || right.profile.email || ''),
+                        'ms',
+                        { sensitivity: 'base' }
+                    )
+                );
+            container.replaceChildren();
+            if(accounts.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'py-3 text-slate-500';
+                empty.textContent = 'Tiada akaun dalam status yang dipilih.';
+                container.appendChild(empty);
+                return;
+            }
 
-                    const select = document.createElement('select');
-                    select.className = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-xs';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'overflow-x-auto rounded-xl border border-slate-200 bg-white';
+            const table = document.createElement('table');
+            table.className = 'min-w-[760px] w-full text-left text-xs';
+            table.innerHTML = '<thead class="bg-slate-100 text-slate-600"><tr><th class="px-3 py-2.5 font-bold">Nama / E-mel</th><th class="px-3 py-2.5 font-bold">Guru dipautkan</th><th class="px-3 py-2.5 font-bold">Status</th><th class="px-3 py-2.5 font-bold">Tindakan</th></tr></thead>';
+            const tbody = document.createElement('tbody');
+            tbody.className = 'divide-y divide-slate-100';
+            const teacherRecords = databaseRecords.senarai_guru || [];
+            accounts.forEach(({ uid, profile }) => {
+                const status = getTeacherPortalAccountStatus(profile);
+                const linkedTeacher = teacherRecords.find(teacher =>
+                    teacher && teacher.code && afzPortalNamesMatch(teacher.code, profile.teacherCode)
+                );
+                const row = document.createElement('tr');
+                row.className = 'align-top';
+
+                const identityCell = document.createElement('td');
+                identityCell.className = 'px-3 py-3';
+                const name = document.createElement('div');
+                name.className = 'font-bold text-slate-800';
+                name.textContent = profile.teacherName || 'Nama belum diberikan';
+                const email = document.createElement('div');
+                email.className = 'mt-1 text-slate-500';
+                email.textContent = profile.email || 'E-mel tiada';
+                identityCell.append(name, email);
+
+                const teacherCell = document.createElement('td');
+                teacherCell.className = 'px-3 py-3';
+                let teacherSelect = null;
+                if(status === 'pending') {
+                    teacherSelect = document.createElement('select');
+                    teacherSelect.className = 'min-w-52 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs';
                     const placeholder = document.createElement('option');
                     placeholder.value = '';
-                    placeholder.textContent = '-- Padankan dengan guru berdaftar --';
-                    select.appendChild(placeholder);
+                    placeholder.textContent = '-- Padankan guru --';
+                    teacherSelect.appendChild(placeholder);
                     teacherRecords.forEach((teacher, index) => {
                         if(!teacher || !teacher.code || !teacher.name) return;
                         const option = document.createElement('option');
                         option.value = String(index);
                         option.textContent = `${teacher.code} — ${teacher.name}`;
-                        select.appendChild(option);
+                        teacherSelect.appendChild(option);
                     });
-                    card.appendChild(select);
+                    teacherCell.appendChild(teacherSelect);
+                    row.dataset.teacherIndex = '';
+                } else {
+                    teacherCell.textContent = profile.teacherCode
+                        ? `${profile.teacherCode} — ${(linkedTeacher && linkedTeacher.name) || profile.teacherName || ''}`
+                        : 'Belum dipautkan';
+                }
 
-                    const approveButton = document.createElement('button');
-                    approveButton.type = 'button';
-                    approveButton.className = 'rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800';
-                    approveButton.textContent = 'Luluskan Akaun';
-                    approveButton.addEventListener('click', async () => {
-                        approveButton.disabled = true;
-                        try {
-                            await approveTeacherPortalRequest(uid, select.value);
-                            await window.refreshTeacherApprovalList();
-                            showCustomAlert('Akaun guru diluluskan dan data portal telah diterbitkan.');
-                        } catch(error) {
-                            console.error('Kelulusan akaun guru gagal.', error);
-                            showCustomAlert(error.message || 'Kelulusan akaun guru gagal.');
-                            approveButton.disabled = false;
-                        }
+                const statusCell = document.createElement('td');
+                statusCell.className = 'px-3 py-3';
+                const statusBadge = document.createElement('span');
+                statusBadge.className = status === 'active'
+                    ? 'inline-flex rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800'
+                    : status === 'pending'
+                        ? 'inline-flex rounded-full bg-amber-100 px-2.5 py-1 font-bold text-amber-800'
+                        : 'inline-flex rounded-full bg-slate-200 px-2.5 py-1 font-bold text-slate-700';
+                statusBadge.textContent = statusLabels[status];
+                statusCell.appendChild(statusBadge);
+
+                const actionCell = document.createElement('td');
+                actionCell.className = 'px-3 py-3';
+                const actionButton = document.createElement('button');
+                actionButton.type = 'button';
+                actionButton.className = status === 'active'
+                    ? 'whitespace-nowrap rounded-lg bg-rose-700 px-3 py-2 font-bold text-white hover:bg-rose-800'
+                    : 'whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-2 font-bold text-white hover:bg-emerald-800';
+                actionButton.textContent = status === 'active'
+                    ? 'Nyahaktifkan'
+                    : status === 'pending' ? 'Luluskan Akaun' : 'Aktifkan Semula';
+                if(status === 'pending') actionButton.disabled = true;
+                if(teacherSelect) {
+                    teacherSelect.addEventListener('change', () => {
+                        row.dataset.teacherIndex = teacherSelect.value;
+                        actionButton.disabled = !teacherSelect.value;
                     });
-                    card.appendChild(approveButton);
-                    container.appendChild(card);
+                }
+                actionButton.addEventListener('click', async () => {
+                    if(status === 'active') {
+                        showCustomConfirm(
+                            `Nyahaktifkan akaun ${profile.teacherName || profile.email || 'guru ini'}? Akses portal akan disekat dan rekod akaun dikekalkan.`,
+                            async confirmed => {
+                                if(!confirmed) return;
+                                actionButton.disabled = true;
+                                try {
+                                    await updateDoc(doc(db, 'userProfiles', uid), {
+                                        active: false,
+                                        status: 'inactive',
+                                        deactivatedAt: new Date().toISOString(),
+                                        deactivatedBy: auth.currentUser.uid
+                                    });
+                                    await window.refreshTeacherApprovalList();
+                                    showCustomAlert('Akaun guru dinyahaktifkan. Rekod akaun dikekalkan.');
+                                } catch(error) {
+                                    console.error('Nyahaktif akaun guru gagal.', error);
+                                    showCustomAlert(error.message || 'Akaun guru tidak dapat dinyahaktifkan.');
+                                    actionButton.disabled = false;
+                                }
+                            }
+                        );
+                        return;
+                    }
+
+                    actionButton.disabled = true;
+                    try {
+                        if(status === 'pending') {
+                            const selectedIndex = row.dataset.teacherIndex || '';
+                            await approveTeacherPortalRequest(uid, selectedIndex);
+                            showCustomAlert('Akaun guru diluluskan dan data portal telah diterbitkan.');
+                        } else {
+                            await reactivateTeacherPortalAccount(uid);
+                            showCustomAlert('Akaun guru diaktifkan semula dan data portal telah diterbitkan.');
+                        }
+                        await window.refreshTeacherApprovalList();
+                    } catch(error) {
+                        console.error('Tindakan akaun guru gagal.', error);
+                        showCustomAlert(error.message || 'Tindakan akaun guru gagal.');
+                        actionButton.disabled = false;
+                    }
                 });
+                actionCell.appendChild(actionButton);
+                row.append(identityCell, teacherCell, statusCell, actionCell);
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+            wrapper.appendChild(table);
+            container.appendChild(wrapper);
+        }
+        const teacherAccountsToggle = document.getElementById('teacher-accounts-toggle');
+        const teacherAccountsPanel = document.getElementById('teacher-accounts-panel');
+        const teacherAccountStatusFilter = document.getElementById('teacher-account-status-filter');
+        if(teacherAccountsToggle && teacherAccountsPanel) {
+            teacherAccountsToggle.addEventListener('click', () => {
+                const isOpen = !teacherAccountsPanel.classList.toggle('hidden');
+                teacherAccountsToggle.setAttribute('aria-expanded', String(isOpen));
+                document.getElementById('teacher-accounts-summary').textContent = isOpen
+                    ? 'Tutup senarai'
+                    : 'Buka senarai';
+                if(isOpen) window.refreshTeacherApprovalList();
+            });
+        }
+        if(teacherAccountStatusFilter) {
+            teacherAccountStatusFilter.addEventListener('change', renderTeacherAccountTable);
+        }
+        window.refreshTeacherApprovalList = async function() {
+            const container = document.getElementById('teacher-approval-list');
+            if(!container) return;
+            container.textContent = 'Memuatkan senarai akaun guru...';
+            try {
+                const profilesSnapshot = await getDocs(collection(db, 'userProfiles'));
+                teacherAccountProfiles = [];
+                profilesSnapshot.forEach(snapshot => {
+                    const profile = snapshot.data();
+                    if(profile.role === 'teacher') {
+                        teacherAccountProfiles.push({ uid: snapshot.id, profile });
+                    }
+                });
+                const summary = document.getElementById('teacher-accounts-summary');
+                if(summary && teacherAccountsPanel.classList.contains('hidden')) {
+                    summary.textContent = `${teacherAccountProfiles.length} akaun · Buka senarai`;
+                }
+                renderTeacherAccountTable();
             } catch(error) {
-                console.error('Permohonan akaun guru gagal dimuatkan.', error);
-                container.textContent = `Permohonan gagal dimuatkan: ${error.message || 'Ralat Firestore.'}`;
+                console.error('Senarai akaun guru gagal dimuatkan.', error);
+                container.textContent = `Senarai akaun gagal dimuatkan: ${error.message || 'Ralat Firestore.'}`;
             }
         };
+        async function assertTeacherCodeAvailable(uid, teacherCode) {
+            const profilesSnapshot = await getDocs(collection(db, 'userProfiles'));
+            let duplicateProfile = false;
+            profilesSnapshot.forEach(snapshot => {
+                const existing = snapshot.data();
+                if(snapshot.id !== uid && existing.role === 'teacher' && existing.active === true &&
+                    afzPortalNamesMatch(existing.teacherCode, teacherCode)) {
+                    duplicateProfile = true;
+                }
+            });
+            if(duplicateProfile) throw new Error('Guru ini sudah mempunyai akaun portal yang aktif.');
+        }
         async function approveTeacherPortalRequest(uid, selectedIndex) {
             if(selectedIndex === '') throw new Error('Pilih guru berdaftar sebelum meluluskan akaun.');
             const teacher = (databaseRecords.senarai_guru || [])[Number(selectedIndex)];
             if(!teacher || !teacher.code || !teacher.name) {
                 throw new Error('Rekod guru yang dipilih tidak sah. Muat semula permohonan dan cuba lagi.');
             }
-
-            const profilesSnapshot = await getDocs(collection(db, 'userProfiles'));
-            let duplicateProfile = false;
-            profilesSnapshot.forEach(snapshot => {
-                const existing = snapshot.data();
-                if(snapshot.id !== uid && existing.role === 'teacher' && existing.active === true &&
-                    afzPortalNamesMatch(existing.teacherCode, teacher.code)) {
-                    duplicateProfile = true;
-                }
-            });
-            if(duplicateProfile) throw new Error('Guru ini sudah mempunyai akaun portal yang aktif.');
+            await assertTeacherCodeAvailable(uid, teacher.code);
 
             const profileRef = doc(db, 'userProfiles', uid);
             const profileSnapshot = await getDoc(profileRef);
@@ -2928,11 +3084,49 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 await publishTeacherPortalData();
             } catch(publishError) {
                 try {
-                    await updateDoc(profileRef, { active: false, status: 'pending' });
+                    await updateDoc(profileRef, {
+                        active: profile.active === true,
+                        status: profile.status || 'pending'
+                    });
                 } catch(rollbackError) {
                     throw new Error(`Jadual portal gagal diterbitkan (${publishError.message || 'ralat tidak diketahui'}) dan akses akaun tidak dapat dikembalikan kepada menunggu (${rollbackError.message || 'ralat tidak diketahui'}).`);
                 }
                 throw new Error(`Kelulusan dibatalkan kerana data portal gagal diterbitkan: ${publishError.message || 'ralat tidak diketahui'}`);
+            }
+        }
+        async function reactivateTeacherPortalAccount(uid) {
+            const profileRef = doc(db, 'userProfiles', uid);
+            const profileSnapshot = await getDoc(profileRef);
+            if(!profileSnapshot.exists()) throw new Error('Profil akaun guru tidak lagi wujud.');
+            const profile = profileSnapshot.data();
+            if(profile.role !== 'teacher' || profile.active === true) {
+                throw new Error('Akaun ini bukan akaun guru tidak aktif.');
+            }
+            if(!profile.teacherCode) throw new Error('Akaun ini belum dipautkan kepada rekod guru.');
+            const teacher = (databaseRecords.senarai_guru || []).find(item =>
+                item && afzPortalNamesMatch(item.code, profile.teacherCode)
+            );
+            if(!teacher) throw new Error('Rekod guru tiada dalam senarai guru. Pulihkan rekod guru dahulu sebelum mengaktifkan akaun.');
+            await assertTeacherCodeAvailable(uid, teacher.code);
+
+            await updateDoc(profileRef, {
+                active: true,
+                status: 'approved',
+                approvedAt: new Date().toISOString(),
+                approvedBy: auth.currentUser.uid
+            });
+            try {
+                await publishTeacherPortalData();
+            } catch(publishError) {
+                try {
+                    await updateDoc(profileRef, {
+                        active: false,
+                        status: profile.status || 'inactive'
+                    });
+                } catch(rollbackError) {
+                    throw new Error(`Data portal gagal diterbitkan (${publishError.message || 'ralat tidak diketahui'}) dan status akaun tidak dapat dipulihkan (${rollbackError.message || 'ralat tidak diketahui'}).`);
+                }
+                throw new Error(`Pengaktifan dibatalkan kerana data portal gagal diterbitkan: ${publishError.message || 'ralat tidak diketahui'}`);
             }
         }
         async function updatePortalAbsenceRequestStatuses() {
