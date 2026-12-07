@@ -1776,13 +1776,17 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         <p class="text-xs text-slate-500">Urus maklumat sekolah, logo, dan konfigurasi sistem</p>
                     </div>
                 </div>
+                <div class="space-y-6">
                 <div class="bg-emerald-50 border border-emerald-200 rounded-2xl">
-                    <button id="teacher-accounts-toggle" type="button" aria-expanded="false" aria-controls="teacher-accounts-panel" class="w-full flex items-center justify-between gap-3 p-5 text-left">
+                    <button id="teacher-accounts-toggle" type="button" aria-expanded="false" aria-controls="teacher-accounts-panel" class="group w-full flex flex-wrap items-center justify-between gap-3 p-5 text-left">
                         <span>
                             <span class="block font-bold text-[#0b1b3d] text-sm">Pengurusan Akaun Guru</span>
                             <span class="block mt-1 text-xs text-slate-600">Semak permohonan dan urus status akaun guru.</span>
                         </span>
-                        <span id="teacher-accounts-summary" class="shrink-0 text-xs font-bold text-slate-600">Buka senarai</span>
+                        <span class="ml-auto inline-flex shrink-0 items-center gap-2 rounded-full bg-[#0b1b3d] px-4 py-2 text-xs font-bold text-white shadow-md transition group-hover:bg-[#132d60]">
+                            <svg id="teacher-accounts-chevron" class="h-4 w-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                            <span id="teacher-accounts-summary">Buka Senarai</span>
+                        </span>
                     </button>
                     <div id="teacher-accounts-panel" class="hidden border-t border-emerald-200 p-5 space-y-4">
                         <div class="flex flex-wrap items-end justify-between gap-3">
@@ -1799,6 +1803,28 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         </div>
                         <div id="teacher-approval-list" class="text-xs text-slate-500">Memuatkan senarai akaun guru...</div>
                     </div>
+                </div>
+                <!-- Modul Sandaran JSON -->
+                <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-indigo-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow">💾</div>
+                        <div>
+                            <h4 class="font-bold text-[#0b1b3d] text-sm">Sandaran JSON : (Eksport JSON dan Import JSON)</h4>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Buat salinan data sandaran pendaftaran sekolah atau muat naik semula fail sandaran dengan mudah.
+                    </p>
+                    <div class="flex flex-wrap gap-3 pt-2">
+                        <button onclick="exportJsonData()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 px-4 rounded-xl font-bold text-xs shadow transition text-center">
+                            Eksport JSON
+                        </button>
+                        <label class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-3 px-4 rounded-xl font-bold text-xs shadow transition text-center cursor-pointer">
+                            Import JSON
+                            <input type="file" id="import-json-file" accept=".json" onchange="importJsonData(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
                 </div>
                 <!-- Modul Maklumat Sekolah (Bahagian Atas) -->
                 <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-4">
@@ -1851,27 +1877,6 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                         <button onclick="resetDefaultLogo()" class="w-full sm:w-auto bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 px-4 rounded-xl font-bold text-xs shadow transition text-center">
                             Set Asal
                         </button>
-                    </div>
-                </div>
-                <!-- Modul Sandaran JSON -->
-                <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-4">
-                    <div class="flex items-center space-x-3">
-                        <div class="bg-indigo-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow">💾</div>
-                        <div>
-                            <h4 class="font-bold text-[#0b1b3d] text-sm">Sandaran JSON : (Eksport JSON dan Import JSON)</h4>
-                        </div>
-                    </div>
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        Buat salinan data sandaran pendaftaran sekolah atau muat naik semula fail sandaran dengan mudah.
-                    </p>
-                    <div class="flex flex-wrap gap-3 pt-2">
-                        <button onclick="exportJsonData()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 px-4 rounded-xl font-bold text-xs shadow transition text-center">
-                            Eksport JSON
-                        </button>
-                        <label class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-3 px-4 rounded-xl font-bold text-xs shadow transition text-center cursor-pointer">
-                            Import JSON
-                            <input type="file" id="import-json-file" accept=".json" onchange="importJsonData(event)" class="hidden">
-                        </label>
                     </div>
                 </div>
             </div>
@@ -3007,13 +3012,15 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         const teacherAccountsToggle = document.getElementById('teacher-accounts-toggle');
         const teacherAccountsPanel = document.getElementById('teacher-accounts-panel');
         const teacherAccountStatusFilter = document.getElementById('teacher-account-status-filter');
+        const teacherAccountsChevron = document.getElementById('teacher-accounts-chevron');
         if(teacherAccountsToggle && teacherAccountsPanel) {
             teacherAccountsToggle.addEventListener('click', () => {
                 const isOpen = !teacherAccountsPanel.classList.toggle('hidden');
                 teacherAccountsToggle.setAttribute('aria-expanded', String(isOpen));
                 document.getElementById('teacher-accounts-summary').textContent = isOpen
-                    ? 'Tutup senarai'
-                    : 'Buka senarai';
+                    ? 'Tutup Senarai'
+                    : 'Buka Senarai';
+                if(teacherAccountsChevron) teacherAccountsChevron.classList.toggle('rotate-180', isOpen);
                 if(isOpen) window.refreshTeacherApprovalList();
             });
         }
@@ -3034,9 +3041,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     }
                 });
                 const summary = document.getElementById('teacher-accounts-summary');
-                if(summary && teacherAccountsPanel.classList.contains('hidden')) {
-                    summary.textContent = `${teacherAccountProfiles.length} akaun · Buka senarai`;
-                }
+                if(summary && teacherAccountsPanel.classList.contains('hidden')) summary.textContent = 'Buka Senarai';
                 renderTeacherAccountTable();
             } catch(error) {
                 console.error('Senarai akaun guru gagal dimuatkan.', error);
