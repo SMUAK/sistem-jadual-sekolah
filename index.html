@@ -1580,7 +1580,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                                 <input type="text" id="search-absent-teacher" onkeyup="filterAbsentTeachers()" placeholder="Cari nama guru..." class="w-full px-3 py-2 border rounded-xl bg-slate-50">
                                 <div id="absent-teachers-list" class="max-h-56 overflow-y-auto space-y-2 pr-1 grid grid-cols-1 gap-2"></div>
                                 <button id="absent-teacher-list-toggle" type="button" aria-expanded="false" aria-controls="absent-teachers-list" onclick="toggleAbsentTeacherList()" class="hidden ml-auto inline-flex w-fit items-center justify-center gap-2 rounded-full bg-[#0b1b3d] px-4 py-2 text-xs font-bold text-white shadow-md transition hover:bg-[#132d60]">
-                                    <svg id="absent-teacher-list-toggle-icon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                                    <svg id="absent-teacher-list-toggle-icon" class="h-4 w-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
                                     <span id="absent-teacher-list-toggle-label"></span>
                                 </button>
                             </div>
@@ -6561,16 +6561,14 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             container.classList.toggle('overflow-y-auto', !absentTeacherListExpanded);
             if(toggleButton) {
                 toggleButton.classList.toggle('hidden', sortedGuru.length <= 4);
-                toggleButton.className = absentTeacherListExpanded
-                    ? 'hidden flex w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-[#0b1b3d] transition hover:bg-slate-100'
-                    : 'hidden ml-auto inline-flex w-fit items-center justify-center gap-2 rounded-full bg-[#0b1b3d] px-4 py-2 text-xs font-bold text-white shadow-md transition hover:bg-[#132d60]';
+                toggleButton.className = 'hidden ml-auto inline-flex w-fit items-center justify-center gap-2 rounded-full bg-[#0b1b3d] px-4 py-2 text-xs font-bold text-white shadow-md transition hover:bg-[#132d60]';
                 toggleButton.classList.toggle('hidden', sortedGuru.length <= 4);
                 if(toggleLabel) {
                     toggleLabel.textContent = absentTeacherListExpanded
                         ? 'Ringkaskan Senarai'
                         : `Papar Semua Guru (${sortedGuru.length})`;
                 }
-                if(toggleIcon) toggleIcon.classList.toggle('hidden', absentTeacherListExpanded);
+                if(toggleIcon) toggleIcon.classList.toggle('rotate-180', absentTeacherListExpanded);
                 toggleButton.setAttribute('aria-expanded', String(absentTeacherListExpanded));
             }
             if(sortedGuru.length === 0) {
