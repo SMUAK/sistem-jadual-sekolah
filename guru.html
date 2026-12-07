@@ -375,7 +375,9 @@
                 if(profile.active !== true) {
                     throw new Error(profile.status === "rejected"
                         ? "Permohonan akaun tidak diluluskan. Sila hubungi pentadbir."
-                        : "Permohonan anda sedang menunggu kelulusan pentadbir.");
+                        : profile.status === "inactive"
+                            ? "Akaun portal anda telah dinyahaktifkan. Sila hubungi pentadbir sekolah."
+                            : "Permohonan anda sedang menunggu kelulusan pentadbir.");
                 }
                 if(!profile.teacherCode) throw new Error("Profil guru belum lengkap. Sila hubungi pentadbir.");
                 currentTeacher = {
