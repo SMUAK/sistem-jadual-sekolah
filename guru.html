@@ -149,6 +149,10 @@
                             <input id="absence-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
                         </div>
                         <div>
+                            <label for="absence-day" class="block text-xs font-bold text-slate-700 mb-1">Hari</label>
+                            <input id="absence-day" type="text" readonly aria-label="Hari bagi tarikh dipilih" class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm text-slate-700">
+                        </div>
+                        <div>
                             <label for="absence-scope-button" class="block text-xs font-bold text-slate-700 mb-1">Skop</label>
                             <input id="absence-scope" type="hidden" value="full">
                             <button id="absence-scope-button" type="button" class="w-full flex items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-left text-sm text-slate-700" aria-haspopup="dialog" aria-expanded="false">
@@ -535,10 +539,16 @@
             await renderAbsenceHistory();
             renderSubstituteTasks();
             document.getElementById("absence-date").value = getLocalDateString();
+            updateAbsenceDay();
             document.getElementById("login-view").classList.add("hidden");
             document.getElementById("portal-view").classList.remove("hidden");
             history.pushState({ portalBack: true }, "", location.href);
             scheduleSubstituteTaskRefresh();
+        }
+
+        function updateAbsenceDay() {
+            document.getElementById("absence-day").value =
+                getMalayDay(document.getElementById("absence-date").value);
         }
 
         function setPortalView(view) {
@@ -599,6 +609,8 @@
             closeAbsenceScopeDialog();
         });
         document.getElementById("absence-scope-close").addEventListener("click", closeAbsenceScopeDialog);
+
+        document.getElementById("absence-date").addEventListener("change", updateAbsenceDay);
 
         document.getElementById("period-options").addEventListener("change", event => {
             const checkbox = event.target.closest('input[name="absence-period"]');
