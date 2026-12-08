@@ -966,6 +966,11 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             </label>
             <button type="submit" class="w-full rounded-lg bg-[#0b1b3d] px-4 py-3 text-sm font-bold text-white">Log Masuk</button>
             <p id="admin-login-error" class="hidden text-sm font-semibold text-rose-600" role="alert"></p>
+            <p id="admin-login-success" class="hidden text-sm font-semibold text-emerald-700" role="status"></p>
+            <div class="flex flex-col items-center gap-2 text-sm font-semibold">
+                <button id="admin-forgot-password-button" type="button" class="text-[#0b1b3d] underline">Lupa Kata Laluan?</button>
+                <a href="guru.html?register=1" class="text-[#0b1b3d] underline">Daftar Akaun Guru Baharu</a>
+            </div>
         </form>
     </section>
     <!-- Header / Navigasi Utama -->
@@ -2073,7 +2078,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         let db = null;
         let auth = null;
         let initializeApp, getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, updateDoc;
-        let getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged;
+        let getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged;
         async function initialiseFirebaseForLocalAndOnlineUse() {
             try {
                 const appModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
@@ -2091,6 +2096,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 updateDoc = firestoreModule.updateDoc;
                 getAuth = authModule.getAuth;
                 signInWithEmailAndPassword = authModule.signInWithEmailAndPassword;
+                sendPasswordResetEmail = authModule.sendPasswordResetEmail;
                 signOut = authModule.signOut;
                 onAuthStateChanged = authModule.onAuthStateChanged;
                 const app = initializeApp({
@@ -2145,6 +2151,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         document.getElementById("admin-login-form").addEventListener("submit", async event => {
             event.preventDefault();
             const errorEl = document.getElementById("admin-login-error");
+            document.getElementById("admin-login-success").classList.add("hidden");
             const email = document.getElementById("admin-login-email").value.trim();
             const password = document.getElementById("admin-login-password").value;
             errorEl.classList.add("hidden");
@@ -2155,6 +2162,40 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             } catch(error) {
                 errorEl.textContent = error.message || "Log masuk gagal.";
                 errorEl.classList.remove("hidden");
+            }
+        });
+        document.getElementById("admin-forgot-password-button").addEventListener("click", async event => {
+            const button = event.currentTarget;
+            const emailInput = document.getElementById("admin-login-email");
+            const email = emailInput.value.trim().toLowerCase();
+            const errorEl = document.getElementById("admin-login-error");
+            const successEl = document.getElementById("admin-login-success");
+            errorEl.classList.add("hidden");
+            successEl.classList.add("hidden");
+            if(!email) {
+                errorEl.textContent = "Masukkan e-mel anda dahulu untuk meminta pautan tetapan semula.";
+                errorEl.classList.remove("hidden");
+                emailInput.focus();
+                return;
+            }
+            button.disabled = true;
+            try {
+                await firebaseReady;
+                if(!auth || !sendPasswordResetEmail) throw new Error("Firebase tidak dapat dimulakan.");
+                await sendPasswordResetEmail(auth, email);
+                successEl.textContent = "Jika e-mel itu berdaftar, pautan tetapan semula telah dihantar. Semak peti masuk dan folder spam.";
+                successEl.classList.remove("hidden");
+            } catch(error) {
+                if(error.code === "auth/user-not-found" || error.code === "auth/invalid-email") {
+                    successEl.textContent = "Jika e-mel itu berdaftar, pautan tetapan semula telah dihantar. Semak peti masuk dan folder spam.";
+                    successEl.classList.remove("hidden");
+                } else {
+                    console.error("Permintaan tetapan semula kata laluan admin gagal.", error);
+                    errorEl.textContent = error.message || "Pautan tetapan semula tidak dapat dihantar.";
+                    errorEl.classList.remove("hidden");
+                }
+            } finally {
+                button.disabled = false;
             }
         });
         window.adminSignOut = async function() {
