@@ -24,7 +24,16 @@
         .portal-card { background: white; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
         .nav-active { background: #0b1b3d !important; color: white !important; }
         .schedule-cell { min-height: 68px; }
-        .current-day-row > td { background-color: #fef9c3 !important; }
+        .current-day-row > td { background-color: #fff4d6 !important; }
+        .schedule-table thead th {
+            background-color: #3A0306 !important;
+            color: #FFFFFF !important;
+        }
+        .schedule-table thead th * { color: #FFFFFF !important; }
+        .schedule-table tbody td:first-child {
+            background-color: #3A0306 !important;
+            color: #FFFFFF !important;
+        }
         .period-option-selected { background-color: #ffe4e6 !important; border-color: #fda4af !important; }
         @media (max-width: 640px) {
             .schedule-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -111,9 +120,9 @@
 
         <nav class="sticky top-[72px] z-30 bg-white border-b border-slate-200 px-3 py-2">
             <div class="max-w-6xl mx-auto grid grid-cols-3 gap-2">
-                <button data-view="guru" class="portal-nav nav-active rounded-lg px-2 py-2.5 text-xs font-bold text-slate-700">Jadual Guru</button>
-                <button data-view="kelas" class="portal-nav rounded-lg px-2 py-2.5 text-xs font-bold text-slate-700">Jadual Kelas</button>
-                <button data-view="ganti" class="portal-nav rounded-lg px-2 py-2.5 text-xs font-bold text-slate-700">Jadual Ganti</button>
+                <button data-view="guru" class="portal-nav nav-active rounded-full px-2 py-2.5 text-xs font-bold text-slate-700">Jadual Guru</button>
+                <button data-view="kelas" class="portal-nav rounded-full px-2 py-2.5 text-xs font-bold text-slate-700">Jadual Kelas</button>
+                <button data-view="ganti" class="portal-nav rounded-full px-2 py-2.5 text-xs font-bold text-slate-700">Jadual Ganti</button>
             </div>
         </nav>
 
