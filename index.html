@@ -2773,7 +2773,9 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         }
         async function publishTeacherPortalData() {
             const profilesSnapshot = await getDocs(collection(db, "userProfiles"));
-            const teacherRecords = databaseRecords.senarai_guru || [];
+            const teacherRecords = (databaseRecords.senarai_guru && databaseRecords.senarai_guru.length)
+                ? databaseRecords.senarai_guru
+                : (databaseRecords.guru || []);
             const classRecords = databaseRecords.kelas || [];
             const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis'];
             const writes = [];
@@ -2891,7 +2893,9 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             table.innerHTML = '<thead class="bg-slate-100 text-slate-600"><tr><th class="px-3 py-2.5 font-bold">Nama / E-mel</th><th class="px-3 py-2.5 font-bold">Guru dipautkan</th><th class="px-3 py-2.5 font-bold">Status</th><th class="px-3 py-2.5 font-bold">Tindakan</th></tr></thead>';
             const tbody = document.createElement('tbody');
             tbody.className = 'divide-y divide-slate-100';
-            const teacherRecords = databaseRecords.senarai_guru || [];
+            const teacherRecords = (databaseRecords.senarai_guru && databaseRecords.senarai_guru.length)
+                ? databaseRecords.senarai_guru
+                : (databaseRecords.guru || []);
             accounts.forEach(({ uid, profile }) => {
                 const status = getTeacherPortalAccountStatus(profile);
                 const linkedTeacher = teacherRecords.find(teacher =>
@@ -2920,6 +2924,10 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     placeholder.value = '';
                     placeholder.textContent = '-- Padankan guru --';
                     teacherSelect.appendChild(placeholder);
+                    if(teacherRecords.length === 0) {
+                        placeholder.textContent = '-- Tiada rekod guru --';
+                        teacherSelect.disabled = true;
+                    }
                     teacherRecords.forEach((teacher, index) => {
                         if(!teacher || !teacher.code || !teacher.name) return;
                         const option = document.createElement('option');
@@ -2929,6 +2937,16 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                     });
                     teacherCell.appendChild(teacherSelect);
                     row.dataset.teacherIndex = '';
+                    const matchedIndex = teacherRecords.findIndex(teacher =>
+                        teacher && (
+                            (profile.teacherCode && afzPortalNamesMatch(teacher.code, profile.teacherCode)) ||
+                            (profile.teacherName && afzPortalNamesMatch(teacher.name, profile.teacherName))
+                        )
+                    );
+                    if(matchedIndex >= 0) {
+                        teacherSelect.value = String(matchedIndex);
+                        row.dataset.teacherIndex = String(matchedIndex);
+                    }
                 } else {
                     teacherCell.textContent = profile.teacherCode
                         ? `${profile.teacherCode} — ${(linkedTeacher && linkedTeacher.name) || profile.teacherName || ''}`
@@ -2952,15 +2970,23 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 actionButton.type = 'button';
                 actionButton.className = status === 'active'
                     ? 'whitespace-nowrap rounded-lg bg-rose-700 px-3 py-2 font-bold text-white hover:bg-rose-800'
-                    : 'whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-2 font-bold text-white hover:bg-emerald-800';
+                    : 'whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-2 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50';
                 actionButton.textContent = status === 'active'
                     ? 'Nyahaktifkan'
                     : status === 'pending' ? 'Luluskan Akaun' : 'Aktifkan Semula';
-                if(status === 'pending') actionButton.disabled = true;
+                if(status === 'pending') {
+                    actionButton.disabled = !row.dataset.teacherIndex;
+                    actionButton.title = actionButton.disabled
+                        ? 'Pilih atau padankan guru berdaftar dahulu'
+                        : 'Luluskan permohonan akaun guru';
+                }
                 if(teacherSelect) {
                     teacherSelect.addEventListener('change', () => {
                         row.dataset.teacherIndex = teacherSelect.value;
                         actionButton.disabled = !teacherSelect.value;
+                        actionButton.title = actionButton.disabled
+                            ? 'Pilih atau padankan guru berdaftar dahulu'
+                            : 'Luluskan permohonan akaun guru';
                     });
                 }
                 actionButton.addEventListener('click', async () => {
