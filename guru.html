@@ -587,12 +587,12 @@
         function updatePortalDate() {
             const date = getLocalDateString();
             document.getElementById("portal-current-date").textContent =
-                `Hari dan Tarikh: ${new Intl.DateTimeFormat("ms-MY", {
+                new Intl.DateTimeFormat("ms-MY", {
                     weekday: "long",
                     day: "numeric",
                     month: "long",
                     year: "numeric"
-                }).format(new Date())}`;
+                }).format(new Date()).replace(", ", ",");
             if(displayedLocalDate && displayedLocalDate !== date) {
                 renderTeacherSchedule();
                 renderClassSchedule();
