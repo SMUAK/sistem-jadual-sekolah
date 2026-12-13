@@ -822,7 +822,7 @@
                         } else {
                             row += `<td class="border border-slate-300 p-2 schedule-cell text-center">
                                 <div class="font-bold text-[#0b1b3d]">${escapeHtml(found.subjectCode)}</div>
-                                <div class="mt-1 text-[10px] text-slate-500">${escapeHtml(found.teacherName)}</div>
+                                ${found.className ? `<div class="mt-1 text-[10px] text-slate-500">Kelas: ${escapeHtml(found.className)}</div>` : ""}
                             </td>`;
                         }
                     } else {
