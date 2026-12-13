@@ -2824,10 +2824,31 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 ...classRecords.map(item => typeof item === 'string' ? item : item && (item.name || item.nama)),
                 ...Object.keys(generatedTimetableData || {})
             ].map(name => String(name || '').trim()).filter(Boolean)));
-            const classTimetables = classNames.map(name => ({
-                name,
-                timetable: generatedTimetableData[name] || {}
-            }));
+            const classTimetables = classNames.map(name => {
+                const sourceTimetable = generatedTimetableData[name] || {};
+                const timetable = {};
+                Object.keys(sourceTimetable).forEach(day => {
+                    timetable[day] = {};
+                    Object.keys(sourceTimetable[day] || {}).forEach(slotLabel => {
+                        const cell = sourceTimetable[day][slotLabel];
+                        if(!cell || typeof cell !== 'object') {
+                            timetable[day][slotLabel] = cell;
+                            return;
+                        }
+                        const teacher = teacherRecords.find(item =>
+                            afzPortalNamesMatch(item.name, cell.teacherName) ||
+                            afzPortalNamesMatch(item.code, cell.teacherName) ||
+                            afzPortalNamesMatch(item.name, cell.teacherCode) ||
+                            afzPortalNamesMatch(item.code, cell.teacherCode)
+                        );
+                        timetable[day][slotLabel] = {
+                            ...cell,
+                            teacherCode: teacher ? teacher.code : (cell.teacherCode || '')
+                        };
+                    });
+                });
+                return { name, timetable };
+            });
             writes.push(setDoc(doc(db, 'teacher_portal_classes', 'schedule'), {
                 classes: classTimetables,
                 updatedAt: new Date().toISOString()
