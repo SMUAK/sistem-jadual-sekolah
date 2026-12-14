@@ -815,11 +815,11 @@
                     }
                     if(found) {
                         if(mode === "kelas") {
-                            const displayTeacherCode = found.teacherCode || (
-                                String(found.teacherName || "").replace(/\s+/g, " ").toLocaleLowerCase("ms-MY") === "asri b mohd zain"
-                                    ? "Pengetua"
-                                    : found.teacherName
-                            ) || "-";
+                            const teacherName = String(found.teacherName || "").trim();
+                            const isPrincipal = teacherName.replace(/\s+/g, " ").toLocaleLowerCase("ms-MY") === "asri b mohd zain";
+                            const displayTeacherCode = isPrincipal
+                                ? "Pengetua"
+                                : (found.teacherCode || teacherName.split(/\s+/)[0] || "-");
                             row += `<td class="border border-slate-300 p-2 schedule-cell text-center">
                                 <div class="font-bold text-[#0b1b3d]">${escapeHtml(found.subjectCode)}</div>
                                 <div class="mt-1 text-[10px] text-slate-500">${escapeHtml(displayTeacherCode)}</div>
