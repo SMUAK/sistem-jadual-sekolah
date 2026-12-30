@@ -2266,6 +2266,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         let expandedTeachersMap = {};
         let selectedActiveSubItem = null;
         let contextMenuTarget = null;
+        let masterContextSelectedCell = null;
         let customModalCallback = null;
         let customSchoolLogo = null;
         
@@ -3944,7 +3945,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
         }
         window.onMatrixCellContextMenu = function(e, kelas, subjekCode) {
             e.preventDefault();
-            contextMenuTarget = { kelas, subjekCode };
+            contextMenuTarget = { type: 'gmp', kelas, subjekCode };
             let menu = document.getElementById('custom-context-menu');
             if(menu) {
                 menu.style.top = `${e.pageY}px`;
@@ -3962,6 +3963,10 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
             let menu = document.getElementById('custom-context-menu');
             if(menu) menu.classList.add('hidden');
             if(!contextMenuTarget) return;
+            if(contextMenuTarget.type === 'timetable') {
+                handleMasterContextAction(action);
+                return;
+            }
             let { kelas, subjekCode } = contextMenuTarget;
             let key = `${kelas}_${subjekCode}`;
             if(action === 'tukar') {
@@ -4267,17 +4272,190 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                                     displayTeacher = foundG.code;
                                 }
                             }
-                            trHTML += `<td class="border border-slate-300 p-2 text-slate-600 bg-white hover:bg-blue-50/50 transition">
+                            let isSelected = masterContextSelectedCell &&
+                                masterContextSelectedCell.className === selectTarget &&
+                                masterContextSelectedCell.day === day &&
+                                masterContextSelectedCell.slotLabel === slot.label;
+                            let selectedClass = isSelected ? 'bg-amber-100 ring-2 ring-inset ring-amber-500 font-bold' : 'bg-white hover:bg-blue-50/50';
+                            let cellAttributes = currentMasterMode === 'kelas'
+                                ? `data-class="${afzEsc(selectTarget)}" data-day="${afzEsc(day)}" data-slot="${afzEsc(slot.label)}" onclick="onMasterCellClick(event,this)" oncontextmenu="onMasterCellContextMenu(event,this)"`
+                                : '';
+                            trHTML += `<td ${cellAttributes} class="border border-slate-300 p-2 text-slate-600 ${selectedClass} transition cursor-pointer">
                                 <div class="font-bold text-[#0b1b3d]">${cellData.subjectCode} ${badgeLocked}</div>
                                 <div class="text-[10px] text-slate-500 font-medium">${displayTeacher}</div>
                             </td>`;
                         } else {
-                            trHTML += `<td class="border border-slate-300 p-2 text-slate-400 italic bg-white">Kosong</td>`;
+                            let isSelected = masterContextSelectedCell &&
+                                masterContextSelectedCell.className === selectTarget &&
+                                masterContextSelectedCell.day === day &&
+                                masterContextSelectedCell.slotLabel === slot.label;
+                            let selectedClass = isSelected ? 'bg-amber-100 ring-2 ring-inset ring-amber-500 font-bold' : 'bg-white hover:bg-blue-50/50';
+                            let cellAttributes = currentMasterMode === 'kelas'
+                                ? `data-class="${afzEsc(selectTarget)}" data-day="${afzEsc(day)}" data-slot="${afzEsc(slot.label)}" onclick="onMasterCellClick(event,this)" oncontextmenu="onMasterCellContextMenu(event,this)"`
+                                : '';
+                            trHTML += `<td ${cellAttributes} class="border border-slate-300 p-2 text-slate-400 italic ${selectedClass} transition cursor-pointer">Kosong</td>`;
                         }
                     }
                 });
                 tbody.innerHTML += `<tr>${trHTML}</tr>`;
             });
+        }
+        window.onMasterCellClick = function(e, cellEl) {
+            if(currentMasterMode !== 'kelas' || !cellEl) return;
+            masterContextSelectedCell = {
+                className: cellEl.dataset.class,
+                day: cellEl.dataset.day,
+                slotLabel: cellEl.dataset.slot
+            };
+            renderMasterTimetable();
+        };
+        window.onMasterCellContextMenu = function(e, cellEl) {
+            if(currentMasterMode !== 'kelas' || !cellEl) return;
+            e.preventDefault();
+            masterContextSelectedCell = {
+                className: cellEl.dataset.class,
+                day: cellEl.dataset.day,
+                slotLabel: cellEl.dataset.slot
+            };
+            contextMenuTarget = {
+                type: 'timetable',
+                className: masterContextSelectedCell.className,
+                day: masterContextSelectedCell.day,
+                slotLabel: masterContextSelectedCell.slotLabel
+            };
+            renderMasterTimetable();
+            let menu = document.getElementById('custom-context-menu');
+            if(menu) {
+                menu.style.top = `${e.pageY}px`;
+                menu.style.left = `${e.pageX}px`;
+                menu.classList.remove('hidden');
+            }
+        };
+        function getMasterCellData(target) {
+            return generatedTimetableData[target.className] &&
+                generatedTimetableData[target.className][target.day] &&
+                generatedTimetableData[target.className][target.day][target.slotLabel]
+                ? generatedTimetableData[target.className][target.day][target.slotLabel]
+                : null;
+        }
+        function setMasterCellData(target, cellData) {
+            if(!generatedTimetableData[target.className]) generatedTimetableData[target.className] = {};
+            if(!generatedTimetableData[target.className][target.day]) generatedTimetableData[target.className][target.day] = {};
+            generatedTimetableData[target.className][target.day][target.slotLabel] = cellData;
+        }
+        function deleteMasterCellData(target) {
+            if(generatedTimetableData[target.className] &&
+                generatedTimetableData[target.className][target.day] &&
+                generatedTimetableData[target.className][target.day][target.slotLabel]) {
+                delete generatedTimetableData[target.className][target.day][target.slotLabel];
+                if(Object.keys(generatedTimetableData[target.className][target.day]).length === 0) {
+                    delete generatedTimetableData[target.className][target.day];
+                }
+                if(Object.keys(generatedTimetableData[target.className]).length === 0) {
+                    delete generatedTimetableData[target.className];
+                }
+            }
+        }
+        function deleteMasterLock(target) {
+            if(lockedSlotsData[target.className] &&
+                lockedSlotsData[target.className][target.day] &&
+                lockedSlotsData[target.className][target.day][target.slotLabel]) {
+                delete lockedSlotsData[target.className][target.day][target.slotLabel];
+                if(Object.keys(lockedSlotsData[target.className][target.day]).length === 0) {
+                    delete lockedSlotsData[target.className][target.day];
+                }
+                if(Object.keys(lockedSlotsData[target.className]).length === 0) {
+                    delete lockedSlotsData[target.className];
+                }
+            }
+        }
+        function syncMasterLock(target, cellData) {
+            if(!lockedSlotsData[target.className] ||
+                !lockedSlotsData[target.className][target.day] ||
+                !lockedSlotsData[target.className][target.day][target.slotLabel]) return;
+            lockedSlotsData[target.className][target.day][target.slotLabel] = {
+                subjectCode: cellData.subjectCode,
+                teacherName: cellData.teacherName
+            };
+        }
+        function handleMasterContextAction(action) {
+            if(!contextMenuTarget || contextMenuTarget.type !== 'timetable') return;
+            let target = contextMenuTarget;
+            let currentCell = getMasterCellData(target);
+            if(action === 'salin') {
+                localStorage.setItem('copied_timetable_cell', JSON.stringify(currentCell || { subjectCode: '', teacherName: '' }));
+                showCustomAlert(`Petak ${target.day} slot ${target.slotLabel} (${target.className}) telah disalin.`);
+                return;
+            }
+            if(action === 'tampal') {
+                let copied = localStorage.getItem('copied_timetable_cell');
+                if(copied === null) {
+                    showCustomAlert('Tiada petak jadual untuk ditampal. Sila salin petak dahulu.');
+                    return;
+                }
+                let copiedCell;
+                try {
+                    copiedCell = JSON.parse(copied);
+                } catch(error) {
+                    showCustomAlert('Data petak yang disalin tidak sah.');
+                    return;
+                }
+                if(!copiedCell || !copiedCell.subjectCode) {
+                    deleteMasterCellData(target);
+                    deleteMasterLock(target);
+                } else {
+                    setMasterCellData(target, {
+                        subjectCode: String(copiedCell.subjectCode).trim(),
+                        teacherName: String(copiedCell.teacherName || '').trim()
+                    });
+                    syncMasterLock(target, getMasterCellData(target));
+                }
+                saveDatabaseToCloud();
+                renderMasterTimetable();
+                return;
+            }
+            if(action === 'padam') {
+                showCustomConfirm(`Adakah anda pasti ingin memadam petak ${target.day} slot ${target.slotLabel} bagi ${target.className}?`, function(confirmed) {
+                    if(!confirmed) return;
+                    deleteMasterCellData(target);
+                    deleteMasterLock(target);
+                    saveDatabaseToCloud();
+                    renderMasterTimetable();
+                });
+                return;
+            }
+            if(action === 'tukar') {
+                let subjectCodes = [...new Set((databaseRecords.subjek || []).map(s => String(s.code || '').trim()).filter(Boolean))];
+                let currentSubject = currentCell ? String(currentCell.subjectCode || '').trim() : '';
+                if(currentSubject && !subjectCodes.includes(currentSubject)) subjectCodes.unshift(currentSubject);
+                if(subjectCodes.length === 0) {
+                    showCustomAlert('Tiada mata pelajaran didaftarkan.');
+                    return;
+                }
+                showCustomPrompt(`Pilih mata pelajaran baharu untuk ${target.day} slot ${target.slotLabel} (${target.className}):`, currentSubject || subjectCodes[0], function(subjectCode) {
+                    if(subjectCode === null || subjectCode === undefined) return;
+                    let teacherNames = [...new Set((databaseRecords.senarai_guru || []).map(g => String(g.name || '').trim()).filter(Boolean))];
+                    let currentTeacher = currentCell ? String(currentCell.teacherName || '').trim() : '';
+                    let resolvedCurrentTeacher = afzResolveTeacherRecord(currentTeacher);
+                    if(resolvedCurrentTeacher && resolvedCurrentTeacher.name) currentTeacher = resolvedCurrentTeacher.name;
+                    if(currentTeacher && !teacherNames.includes(currentTeacher)) teacherNames.unshift(currentTeacher);
+                    if(teacherNames.length === 0) {
+                        showCustomAlert('Tiada guru didaftarkan.');
+                        return;
+                    }
+                    showCustomPrompt(`Pilih guru baharu untuk ${subjectCode} (${target.className}):`, currentTeacher || teacherNames[0], function(teacherName) {
+                        if(teacherName === null || teacherName === undefined) return;
+                        let newCell = {
+                            subjectCode: String(subjectCode).trim(),
+                            teacherName: String(teacherName).trim()
+                        };
+                        setMasterCellData(target, newCell);
+                        syncMasterLock(target, newCell);
+                        saveDatabaseToCloud();
+                        renderMasterTimetable();
+                    }, teacherNames);
+                }, subjectCodes);
+            }
         }
 
         window.switchGrandTimetableMode = function(mode) {
