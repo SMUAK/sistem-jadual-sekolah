@@ -4434,26 +4434,26 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 }
                 showCustomPrompt(`Pilih mata pelajaran baharu untuk ${target.day} slot ${target.slotLabel} (${target.className}):`, currentSubject || subjectCodes[0], function(subjectCode) {
                     if(subjectCode === null || subjectCode === undefined) return;
-                    let teacherNames = [...new Set((databaseRecords.senarai_guru || []).map(g => String(g.name || '').trim()).filter(Boolean))];
+                    let teacherCodes = [...new Set((databaseRecords.senarai_guru || []).map(g => String(g.code || '').trim()).filter(Boolean))];
                     let currentTeacher = currentCell ? String(currentCell.teacherName || '').trim() : '';
                     let resolvedCurrentTeacher = afzResolveTeacherRecord(currentTeacher);
-                    if(resolvedCurrentTeacher && resolvedCurrentTeacher.name) currentTeacher = resolvedCurrentTeacher.name;
-                    if(currentTeacher && !teacherNames.includes(currentTeacher)) teacherNames.unshift(currentTeacher);
-                    if(teacherNames.length === 0) {
+                    if(resolvedCurrentTeacher && resolvedCurrentTeacher.code) currentTeacher = resolvedCurrentTeacher.code;
+                    if(currentTeacher && !teacherCodes.includes(currentTeacher)) teacherCodes.unshift(currentTeacher);
+                    if(teacherCodes.length === 0) {
                         showCustomAlert('Tiada guru didaftarkan.');
                         return;
                     }
-                    showCustomPrompt(`Pilih guru baharu untuk ${subjectCode} (${target.className}):`, currentTeacher || teacherNames[0], function(teacherName) {
-                        if(teacherName === null || teacherName === undefined) return;
+                    showCustomPrompt(`Pilih kod guru baharu untuk ${subjectCode} (${target.className}):`, currentTeacher || teacherCodes[0], function(teacherCode) {
+                        if(teacherCode === null || teacherCode === undefined) return;
                         let newCell = {
                             subjectCode: String(subjectCode).trim(),
-                            teacherName: String(teacherName).trim()
+                            teacherName: String(teacherCode).trim()
                         };
                         setMasterCellData(target, newCell);
                         syncMasterLock(target, newCell);
                         saveDatabaseToCloud();
                         renderMasterTimetable();
-                    }, teacherNames);
+                    }, teacherCodes);
                 }, subjectCodes);
             }
         }
