@@ -1512,7 +1512,6 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 <div class="flex justify-end items-center bg-white p-4 rounded-xl border border-slate-200">
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         <button onclick="toggleReliefGenerationSettings()" class="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-[#0b1b3d] rounded-xl text-xs font-bold shadow-sm transition">⚙️ Tetapan Penjanaan</button>
-                        <button id="relief-refresh-button" type="button" onclick="refreshReliefDaily()" class="w-10 h-10 rounded-full bg-[#0b1b3d] hover:bg-[#132d60] text-white text-lg font-bold shadow transition flex items-center justify-center" title="Refresh data guru ganti" aria-label="Refresh data guru ganti">↻</button>
                         <button onclick="openReliefSubView('laporan')" class="px-4 py-2 bg-indigo-900 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow transition flex items-center space-x-1">
                             <span>📊</span><span>Laporan Penugasan Relief</span>
                         </button>
@@ -1614,9 +1613,12 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                                     <p class="text-[11px] text-slate-500">Papar waktu kelas guru tidak hadir dan pilih guru ganti yang bebas.</p>
                                 </div>
                             </div>
-                            <button onclick="saveReliefAssignments()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition flex items-center space-x-1">
-                                <span>✓</span><span>Sahkan & Simpan Tugasan (Auto Jika Kosong)</span>
-                            </button>
+                            <div class="flex flex-wrap items-center justify-end gap-2">
+                                <button id="relief-refresh-button" type="button" onclick="refreshReliefDaily()" class="bg-[#0b1b3d] hover:bg-[#132d60] text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition" title="Refresh data guru ganti" aria-label="Refresh data guru ganti">Refresh</button>
+                                <button onclick="saveReliefAssignments()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition flex items-center space-x-1">
+                                    <span>✓</span><span>Sahkan & Simpan Tugasan (Auto Jika Kosong)</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full border-collapse border border-slate-200 text-xs text-center">
@@ -6764,7 +6766,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
             if(button) {
                 button.disabled = true;
                 button.classList.add('opacity-60', 'cursor-wait');
-                button.textContent = '⏳';
+                button.textContent = 'Memuat...';
             }
             try {
                 const loaded = await loadDatabaseFromCloud();
@@ -6781,7 +6783,7 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
                 if(button) {
                     button.disabled = false;
                     button.classList.remove('opacity-60', 'cursor-wait');
-                    button.textContent = '↻';
+                    button.textContent = 'Refresh';
                 }
             }
         };
