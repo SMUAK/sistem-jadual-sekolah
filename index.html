@@ -1512,6 +1512,7 @@ body.afz-print2 #afz-print2-area.p2-s1, body.afz-print2 #afz-print2-area.p2-s2, 
                 <div class="flex justify-end items-center bg-white p-4 rounded-xl border border-slate-200">
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         <button onclick="toggleReliefGenerationSettings()" class="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-[#0b1b3d] rounded-xl text-xs font-bold shadow-sm transition">⚙️ Tetapan Penjanaan</button>
+                        <button id="relief-refresh-button" type="button" onclick="refreshReliefDaily()" class="w-10 h-10 rounded-full bg-[#0b1b3d] hover:bg-[#132d60] text-white text-lg font-bold shadow transition flex items-center justify-center" title="Refresh data guru ganti" aria-label="Refresh data guru ganti">↻</button>
                         <button onclick="openReliefSubView('laporan')" class="px-4 py-2 bg-indigo-900 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow transition flex items-center space-x-1">
                             <span>📊</span><span>Laporan Penugasan Relief</span>
                         </button>
@@ -6756,6 +6757,33 @@ afzRunPrint(n, 'guru', list, scope === 'dipilih');
         
         window.backToReliefDaily = function() {
             openReliefSubView('harian');
+        };
+        window.refreshReliefDaily = async function() {
+            const button = document.getElementById('relief-refresh-button');
+            if(button && button.disabled) return;
+            if(button) {
+                button.disabled = true;
+                button.classList.add('opacity-60', 'cursor-wait');
+                button.textContent = '⏳';
+            }
+            try {
+                const loaded = await loadDatabaseFromCloud();
+                await onReliefDateChange();
+                if(db && !loaded) {
+                    showCustomAlert('Data awan tidak dapat dimuat semula. Data tempatan telah digunakan jika tersedia.');
+                    return;
+                }
+                showCustomAlert('Data guru ganti berjaya disegarkan.');
+            } catch(error) {
+                console.error('Gagal menyegarkan data guru ganti:', error);
+                showCustomAlert('Ralat berlaku semasa menyegarkan data guru ganti.');
+            } finally {
+                if(button) {
+                    button.disabled = false;
+                    button.classList.remove('opacity-60', 'cursor-wait');
+                    button.textContent = '↻';
+                }
+            }
         };
         window.openReliefSubView = function(viewType) {
             if(viewType === 'harian') {
